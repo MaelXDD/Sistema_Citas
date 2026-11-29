@@ -120,6 +120,15 @@
 
             <h3 class="titulo-lista">Programación Semanal Vigente</h3>
 
+            <div class="panel barra-seleccion">
+                <label class="seleccion-todos">
+                    <input type="checkbox" id="chkTodosHorarios">
+                    <span>Seleccionar todos los resultados</span>
+                </label>
+                <span id="textoSeleccionados">0 seleccionados</span>
+                <button type="button" id="btnEliminarSeleccionados" class="boton-suave boton-suave-peligro" disabled>Eliminar seleccionados</button>
+            </div>
+
             <ul id="listaHorarios" class="lista-tarjetas">
                 <li class="panel mensaje-lista">Cargando horarios de atención...</li>
             </ul>
@@ -154,6 +163,7 @@
                         </label>
                         <span class="paso-aviso">Obligatorio</span>
                     </div>
+                    <input type="search" id="buscarDoctorForm" class="selector-estandar" placeholder="Buscar médico por nombre, apellido o especialidad" aria-label="Buscar médico" autocomplete="off">
                     <select id="selectDoctor" class="selector-estandar" required>
                         <option value="" disabled selected>Cargando médicos activos...</option>
                     </select>
@@ -220,6 +230,7 @@
 <template id="tpl-tarjeta-horario">
     <li class="panel panel-animado horario">
         <div class="horario-doctor">
+            <input type="checkbox" class="chk-horario" aria-label="Seleccionar turno">
             <span class="avatar-iniciales horario-avatar"></span>
             <div>
                 <h3 class="horario-nombre"></h3>
