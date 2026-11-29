@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarFormularioHorarios();
     configurarSeleccionDias();
     configurarResumenDoctor();
+    configurarBuscadorDoctor();
+    configurarSeleccionMultiple();
     configurarFiltros();
     cargarDoctoresEnSelector();
     cargarHorarios();
@@ -69,6 +71,7 @@ let listaHorarios = [];
 let horariosFiltrados = [];
 let doctoresActivos = [];
 let paginaActual = 1;
+const horariosSeleccionados = new Set();
 
 // Una sola consulta de tarifa por especialidad
 const tarifas = new Map();
@@ -86,6 +89,7 @@ function mostrarMensajeHorarios(texto, esError = false) {
     document.getElementById('paginacion').replaceChildren();
     document.getElementById('textoMostradas').textContent = '0';
     document.getElementById('textoTotal').textContent = '0';
+    actualizarBarraSeleccion();
 }
 
 /**
@@ -167,6 +171,8 @@ async function cargarHorarios() {
 
         if (horarios.length === 0) {
             listaHorarios = [];
+            horariosFiltrados = [];
+            horariosSeleccionados.clear();
             mostrarResumen();
             mostrarMensajeHorarios('No hay horarios ni turnos registrados.');
             return;
@@ -176,6 +182,11 @@ async function cargarHorarios() {
             h,
             precio: h.doctor && h.doctor.especialidad ? await tarifaDe(h.doctor.especialidad.idEspecialidad) : null
         })));
+
+        const idsVigentes = new Set(listaHorarios.map(({ h }) => h.idHorario));
+        for (const id of [...horariosSeleccionados]) {
+            if (!idsVigentes.has(id)) horariosSeleccionados.delete(id);
+        }
 
         mostrarResumen();
         llenarFiltroEspecialidades();
@@ -270,6 +281,11 @@ function aplicarFiltros(pagina = 1) {
         return coincideNombre && coincideEsp && coincideDia;
     });
 
+    const idsFiltrados = new Set(horariosFiltrados.map(({ h }) => h.idHorario));
+    for (const id of [...horariosSeleccionados]) {
+        if (!idsFiltrados.has(id)) horariosSeleccionados.delete(id);
+    }
+
     if (horariosFiltrados.length === 0) {
         mostrarMensajeHorarios('No se encontraron turnos con esos filtros.');
         return;
@@ -307,6 +323,14 @@ function mostrarPagina(pagina) {
         clon.querySelector('.horario-duracion').textContent     = `Duración: ${textoDuracion(h.horaInicio, h.horaFin)}`;
         clon.querySelector('.tarifa-precio').textContent        = precio ? Formato.moneda(precio.monto) : 'Sin tarifa';
 
+        const casilla = clon.querySelector('.chk-horario');
+        casilla.checked = horariosSeleccionados.has(h.idHorario);
+        casilla.addEventListener('change', () => {
+            if (casilla.checked) horariosSeleccionados.add(h.idHorario);
+            else horariosSeleccionados.delete(h.idHorario);
+            actualizarBarraSeleccion();
+        });
+
         clon.querySelector('.btn-del-horario').addEventListener('click', () => {
             eliminarHorario(h.idHorario);
         });
@@ -317,6 +341,7 @@ function mostrarPagina(pagina) {
     document.getElementById('textoMostradas').textContent = visibles.length;
     document.getElementById('textoTotal').textContent     = horariosFiltrados.length;
     dibujarPaginacion(document.getElementById('paginacion'), paginaActual, totalPaginas, mostrarPagina);
+    actualizarBarraSeleccion();
 }
 
 /**
@@ -332,22 +357,7 @@ async function cargarDoctoresEnSelector() {
 
         const doctores = await respuesta.json();
         doctoresActivos = doctores;
-        selector.replaceChildren();
-
-        const optDefault = document.createElement('option');
-        optDefault.value = "";
-        optDefault.textContent = "Seleccione el médico...";
-        optDefault.disabled = true;
-        optDefault.selected = true;
-        selector.appendChild(optDefault);
-
-        doctores.forEach(doc => {
-            const opt = document.createElement('option');
-            opt.value = doc.idDoctor;
-            const esp = doc.especialidad ? ` (${doc.especialidad.nombre})` : '';
-            opt.textContent = `${doc.apellidos}, ${doc.nombres}${esp}`;
-            selector.appendChild(opt);
-        });
+        pintarOpcionesDoctores(doctores);
     } catch {
         selector.replaceChildren();
         const optError = document.createElement('option');
@@ -355,6 +365,75 @@ async function cargarDoctoresEnSelector() {
         optError.disabled = true;
         selector.appendChild(optError);
     }
+}
+
+/**
+ * Dibuja las opciones del selector de médicos con la lista recibida, conservando la elegida si sigue visible.
+ */
+function pintarOpcionesDoctores(doctores) {
+    const selector = document.getElementById('selectDoctor');
+    const elegido  = selector.value;
+    selector.replaceChildren();
+
+    const optDefault = document.createElement('option');
+    optDefault.value = "";
+    optDefault.textContent = doctores.length ? "Seleccione el médico..." : "Sin resultados para esa búsqueda";
+    optDefault.disabled = true;
+    optDefault.selected = true;
+    selector.appendChild(optDefault);
+
+    doctores.forEach(doc => {
+        const opt = document.createElement('option');
+        opt.value = doc.idDoctor;
+        const esp = doc.especialidad ? ` (${doc.especialidad.nombre})` : '';
+        opt.textContent = `${doc.apellidos}, ${doc.nombres}${esp}`;
+        selector.appendChild(opt);
+    });
+
+    if (elegido && doctores.some((d) => String(d.idDoctor) === elegido)) {
+        selector.value = elegido;
+    }
+}
+
+/**
+ * Buscador del formulario: filtra la lista de médicos por nombre, apellido o especialidad.
+ */
+function configurarBuscadorDoctor() {
+    const buscador = document.getElementById('buscarDoctorForm');
+    const selector = document.getElementById('selectDoctor');
+    if (!buscador || !selector) return;
+
+    const normalizar = (texto) => sinTildes(String(texto)).toLowerCase();
+
+    buscador.addEventListener('input', () => {
+        const palabras = normalizar(buscador.value.trim()).split(/\s+/).filter(Boolean);
+        const antes = selector.value;
+
+        const coincidentes = doctoresActivos.filter((d) => {
+            const esp  = d.especialidad ? d.especialidad.nombre : '';
+            const base = normalizar(`${d.apellidos} ${d.nombres} ${esp}`);
+            return palabras.every((palabra) => base.includes(palabra));
+        });
+
+        pintarOpcionesDoctores(coincidentes);
+
+        // Con un solo resultado se elige solo, para cargar más rápido
+        if (palabras.length && coincidentes.length === 1) {
+            selector.value = String(coincidentes[0].idDoctor);
+        }
+
+        if (selector.value !== antes) selector.dispatchEvent(new Event('change'));
+    });
+
+    // Enter en el buscador no debe enviar el formulario
+    buscador.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') e.preventDefault();
+    });
+
+    document.getElementById('horarioForm')?.addEventListener('reset', () => setTimeout(() => {
+        pintarOpcionesDoctores(doctoresActivos);
+        selector.dispatchEvent(new Event('change'));
+    }));
 }
 
 /**
@@ -449,29 +528,19 @@ function configurarFormularioHorarios() {
         const [horaInicio, horaFin] = turno.split('-');
 
         try {
-            for (const dia of diasSeleccionados) {
-                const payload = {
-                    doctor: { idDoctor: parseInt(idDoctor) },
-                    diaSemana: dia,
+            const res = await fetch(`${CONFIG.API_URL}/horarios`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    idDoctor: parseInt(idDoctor),
+                    diasSemana: diasSeleccionados,
                     horaInicio: `${horaInicio}:00`,
-                    horaFin: `${horaFin}:00`,
-                    activo: true
-                };
+                    horaFin: `${horaFin}:00`
+                })
+            });
 
-                const res = await fetch(`${CONFIG.API_URL}/horarios`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        idDoctor: parseInt(idDoctor),
-                        diasSemana: diasSeleccionados,
-                        horaInicio: `${horaInicio}:00`,
-                        horaFin: `${horaFin}:00`
-                    })
-                });
-
-                if (!res.ok) {
-                    throw new Error(await leerMensajeError(res, 'Ocurrió un error al guardar los turnos del médico.'));
-                }
+            if (!res.ok) {
+                throw new Error(await leerMensajeError(res, 'Ocurrió un error al guardar los turnos del médico.'));
             }
 
             form.reset();
@@ -481,6 +550,7 @@ function configurarFormularioHorarios() {
 
             Notificacion.exito('¡Turnos Asignados!', 'Los horarios seleccionados fueron registrados correctamente.');
         } catch (error) {
+            await cargarHorarios();
             Notificacion.error('Error al registrar', mensajeDeError(error, 'Ocurrió un error al guardar los turnos del médico.'));
         }
     });
@@ -505,6 +575,7 @@ async function eliminarHorario(idHorario) {
         });
 
         if (respuesta.ok) {
+            horariosSeleccionados.delete(idHorario);
             await cargarHorarios();
             Notificacion.exito('Turno eliminado', 'El horario fue retirado correctamente.');
         } else {
@@ -512,5 +583,87 @@ async function eliminarHorario(idHorario) {
         }
     } catch {
         Notificacion.error('Error de red', 'No hubo respuesta del servidor.');
+    }
+}
+
+/**
+ * Casilla "seleccionar todos" y botón para eliminar varios turnos a la vez.
+ */
+function configurarSeleccionMultiple() {
+    document.getElementById('chkTodosHorarios')?.addEventListener('change', (e) => {
+        if (horariosFiltrados.length === 0) {
+            e.target.checked = false;
+            return;
+        }
+
+        for (const { h } of horariosFiltrados) {
+            if (e.target.checked) horariosSeleccionados.add(h.idHorario);
+            else horariosSeleccionados.delete(h.idHorario);
+        }
+
+        mostrarPagina(paginaActual);
+    });
+
+    document.getElementById('btnEliminarSeleccionados')?.addEventListener('click', eliminarHorariosSeleccionados);
+}
+
+/**
+ * Actualiza la casilla general, el contador y el botón de eliminar varios.
+ */
+function actualizarBarraSeleccion() {
+    const chkTodos = document.getElementById('chkTodosHorarios');
+    const texto    = document.getElementById('textoSeleccionados');
+    const boton    = document.getElementById('btnEliminarSeleccionados');
+    if (!chkTodos || !texto || !boton) return;
+
+    const total    = horariosSeleccionados.size;
+    const marcados = horariosFiltrados.filter(({ h }) => horariosSeleccionados.has(h.idHorario)).length;
+
+    chkTodos.checked       = horariosFiltrados.length > 0 && marcados === horariosFiltrados.length;
+    chkTodos.indeterminate = marcados > 0 && marcados < horariosFiltrados.length;
+
+    texto.textContent = `${total} ${total === 1 ? 'seleccionado' : 'seleccionados'}`;
+    boton.textContent = total ? `Eliminar seleccionados (${total})` : 'Eliminar seleccionados';
+    boton.disabled    = total === 0;
+}
+
+/**
+ * Elimina todos los turnos marcados tras una sola confirmación.
+ */
+async function eliminarHorariosSeleccionados() {
+    const ids = [...horariosSeleccionados];
+    if (ids.length === 0) return;
+
+    const confirmado = await Notificacion.confirmar(
+        `¿Eliminar ${ids.length} ${ids.length === 1 ? 'turno' : 'turnos'}?`,
+        'Los médicos ya no estarán disponibles para citas en esos días y horarios.',
+        'Sí, eliminar'
+    );
+
+    if (!confirmado) return;
+
+    let eliminados = 0;
+    let fallidos = 0;
+
+    for (const id of ids) {
+        try {
+            const respuesta = await fetch(`${CONFIG.API_URL}/horarios/${id}`, { method: 'DELETE' });
+            if (respuesta.ok) {
+                eliminados++;
+                horariosSeleccionados.delete(id);
+            } else {
+                fallidos++;
+            }
+        } catch {
+            fallidos++;
+        }
+    }
+
+    await cargarHorarios();
+
+    if (fallidos === 0) {
+        Notificacion.exito('Turnos eliminados', `Se retiraron ${eliminados} ${eliminados === 1 ? 'turno' : 'turnos'} correctamente.`);
+    } else {
+        Notificacion.advertencia('Eliminación parcial', `Se eliminaron ${eliminados} y ${fallidos} no se pudieron eliminar. Pueden tener citas asociadas.`);
     }
 }
