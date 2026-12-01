@@ -59,4 +59,18 @@ public class Paciente {
 
     @Column(name = "rol", nullable = false, length = 20)
     private String rol = "PACIENTE";
+
+    // Condición de asegurado: la valida solo el administrador. READ_ONLY hace que
+    // Jackson ignore estos campos si llegan en un JSON (p. ej. al registrarse).
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "asegurado", nullable = false)
+    private Boolean asegurado = false;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "tipo_seguro", length = 20)
+    private String tipoSeguro;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "nro_seguro", length = 30)
+    private String nroSeguro;
 }

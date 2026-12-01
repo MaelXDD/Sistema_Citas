@@ -115,7 +115,7 @@ public class PagoServiceImpl implements PagoService {
     /**
      * Cambia el estado de la Cita a 'CONFIRMADA' solo si actualmente está 'PENDIENTE'.
      * Esto protege contra cambios de estado incorrectos (ej: no se puede "confirmar"
-     * una cita ya CANCELADA o ATENDIDA).
+     * una cita ya CANCELADA o COMPLETADA).
      */
     private void confirmarCitaSiPendiente(Cita cita) {
         if (ESTADO_CITA_PENDIENTE.equalsIgnoreCase(cita.getEstado())) {

@@ -1,11 +1,13 @@
 package utp.citas.citas.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -44,9 +46,20 @@ public class Cita {
     @Column(name = "motivo", columnDefinition = "TEXT")
     private String motivo;
 
-    // Valores válidos: 'PENDIENTE', 'CONFIRMADA', 'CANCELADA', 'ATENDIDA'
+    // Valores válidos: 'PENDIENTE', 'CONFIRMADA', 'CANCELADA', 'COMPLETADA'
     @Column(name = "estado", nullable = false, length = 20)
     private String estado = "PENDIENTE";
+
+    // Precio fijado al reservar (0 si el paciente es asegurado). Lo calcula el servidor:
+    // READ_ONLY hace que Jackson ignore el valor si llega en un JSON.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "monto", nullable = false, precision = 10, scale = 2)
+    private BigDecimal monto = BigDecimal.ZERO;
+
+    // Momento en que el doctor (o el admin) marcó la cita como COMPLETADA.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "fecha_atencion")
+    private LocalDateTime fechaAtencion;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
