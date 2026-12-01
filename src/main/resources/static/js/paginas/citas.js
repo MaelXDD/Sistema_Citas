@@ -295,7 +295,7 @@ function configurarModalConfirmacion() {
         toggleModal('modal-confirmar-cita');
     });
 
-    document.getElementById('btnConfirmarCita')?.addEventListener('click', () => {
+    document.getElementById('btnConfirmarCita')?.addEventListener('click', async () => {
         if (!estadoReserva.horaSeleccionada) {
             Notificacion.advertencia('Hora requerida', 'Por favor selecciona un horario específico de atención.');
             return;
@@ -315,10 +315,77 @@ function configurarModalConfirmacion() {
             motivo: motivo || 'Consulta general'
         };
 
+        // Hospital público: la consulta de un paciente asegurado es gratuita y no pasa por pago.
+        // Se consulta su condición actual (el admin pudo validarla después de que inició sesión).
+        if (await consultarAsegurado(citaPendiente.paciente?.idPaciente)) {
+            await registrarCitaGratuita(citaPendiente);
+            return;
+        }
+
         sessionStorage.setItem('citaPendiente', JSON.stringify(citaPendiente));
         toggleModal('modal-confirmar-cita');
         window.location.href = '/pago.html';
     });
+}
+
+/**
+ * Consulta al servidor si el paciente es asegurado. Ante cualquier error devuelve false
+ * (se sigue el flujo normal de pago; el servidor decide el monto y el estado de todos modos).
+ * @param {number} idPaciente
+ * @returns {Promise<boolean>}
+ */
+async function consultarAsegurado(idPaciente) {
+    if (!idPaciente) return false;
+    try {
+        const respuesta = await fetch(`${CONFIG.API_URL}/pacientes/${idPaciente}/asegurado`);
+        if (!respuesta.ok) return false;
+        const datos = await respuesta.json();
+        return datos.asegurado === true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Registra directamente la cita de un paciente asegurado (queda CONFIRMADA, sin pago).
+ * @param {Object} citaPendiente - Datos de la reserva armados en el modal.
+ */
+async function registrarCitaGratuita(citaPendiente) {
+    const boton = document.getElementById('btnConfirmarCita');
+    if (boton) boton.disabled = true;
+
+    try {
+        const respuesta = await fetch(`${CONFIG.API_URL}/citas`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                paciente: { idPaciente: citaPendiente.paciente.idPaciente },
+                doctor: { idDoctor: citaPendiente.doctor.idDoctor },
+                fechaCita: citaPendiente.fechaCita,
+                horaCita: citaPendiente.horaCita,
+                motivo: citaPendiente.motivo
+            })
+        });
+
+        if (!respuesta.ok) {
+            throw new Error(await leerMensajeError(respuesta, 'No se pudo reservar la cita médica.'));
+        }
+
+        const cita = await respuesta.json();
+        toggleModal('modal-confirmar-cita');
+
+        await Swal.fire({
+            icon: 'success',
+            title: '¡Cita confirmada!',
+            text: `Tu cita #${cita.idCita} está confirmada. Como paciente asegurado, tu consulta no tiene costo.`,
+            confirmButtonText: 'Ver mis citas'
+        });
+
+        window.location.href = '/miscitas.html';
+    } catch (error) {
+        if (boton) boton.disabled = false;
+        Notificacion.error('Error al reservar', mensajeDeError(error, 'No se pudo reservar la cita médica.'));
+    }
 }
 
 /**
@@ -346,7 +413,15 @@ async function abrirModalConfirmacion(horario) {
     document.getElementById('res-doctor').textContent = `Dr. ${estadoReserva.doctor.nombres} ${estadoReserva.doctor.apellidos}`;
     document.getElementById('res-dia').textContent = `${horario.diaSemana} ${textoFecha(estadoReserva.fechaCita)}`;
     document.getElementById('res-horario').textContent = `${Formato.horaAmPm(horario.horaInicio)} - ${Formato.horaAmPm(horario.horaFin)}`;
-    document.getElementById('res-tarifa').textContent = precio ? Formato.moneda(precio.monto) : 'Sin tarifa';
+    const esAsegurado = obtenerPacienteSesion()?.asegurado === true;
+    document.getElementById('res-tarifa').textContent = esAsegurado
+        ? 'Gratuita (asegurado)'
+        : (precio ? Formato.moneda(precio.monto) : 'Sin tarifa');
+    const botonConfirmar = document.getElementById('btnConfirmarCita');
+    if (botonConfirmar) {
+        botonConfirmar.disabled = false;
+        botonConfirmar.textContent = esAsegurado ? 'Confirmar cita (sin costo)' : 'Continuar al pago →';
+    }
     document.getElementById('input-motivo').value = '';
     document.getElementById('nota-duracion').textContent = `Cada cita dura ${DURACION_CITA_MINUTOS} minutos.`;
     document.getElementById('texto-seleccion').classList.add('oculto');
