@@ -1,5 +1,7 @@
 package utp.citas.citas.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +31,8 @@ import java.util.UUID;
 @RequestMapping("/api/reportes")
 @CrossOrigin(origins = "*")
 public class ReporteController {
+
+    private static final Logger log = LoggerFactory.getLogger(ReporteController.class);
 
     private final ReporteService reporteService;
     private final CitaRepository citaRepository;
@@ -63,6 +67,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Directorio_Doctores.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -86,7 +91,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", nombreArchivo);
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -103,6 +108,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Especialidades.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -122,7 +128,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Consulta3.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -199,6 +205,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Pacientes_Especialidad_" + idEspecialidad + ".pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -217,6 +224,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Doctores_Citas.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -235,7 +243,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Horarios.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

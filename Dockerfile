@@ -8,10 +8,11 @@ RUN mvn clean package -DskipTests
 
 # ---------- Etapa 2: runtime ----------
 FROM eclipse-temurin:17-jre
+# JasperReports necesita fuentes y freetype para dibujar el PDF (la imagen JRE no las trae)
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fontconfig libfreetype6 fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-# Hora de Lima para LocalDateTime.now() (createdAt, fechaPago) y límite de memoria del plan de Render.
-ENV TZ=America/Lima
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Djava.awt.headless=true", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
