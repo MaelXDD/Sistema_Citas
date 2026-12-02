@@ -24,4 +24,7 @@ public interface DoctorRepository extends JpaRepository<Doctor, Integer> {
 
     // Buscar por correo para evitar duplicados
     boolean existsByCorreo(String correo);
+
+    // Login del doctor
+    Optional<Doctor> findByCorreoIgnoreCase(String correo);
 }

@@ -243,3 +243,58 @@
         border-left: 0;
     }
 }
+
+/* ==========================================================================
+   Buscador de médicos (formulario) y selección múltiple de turnos
+   ========================================================================== */
+#buscarDoctorForm {
+    margin-bottom: 10px;
+    background-image: none;
+}
+
+.barra-seleccion {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 14px 20px;
+}
+
+.seleccion-todos {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: var(--azul-noche);
+    cursor: pointer;
+}
+
+#textoSeleccionados {
+    font-weight: 700;
+    color: var(--celeste-etiqueta);
+}
+
+.barra-seleccion #btnEliminarSeleccionados {
+    margin-left: auto;
+}
+
+.barra-seleccion #btnEliminarSeleccionados:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.seleccion-todos input,
+.chk-horario {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--azul-institucional);
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .barra-seleccion #btnEliminarSeleccionados {
+        width: 100%;
+        margin-left: 0;
+    }
+}

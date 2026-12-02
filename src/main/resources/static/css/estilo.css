@@ -7,7 +7,7 @@
     --blanco: #ffffff;
     --gris-fondo: #f8f9fa;
     --texto-oscuro: #333333;
-    --amarillo-accion: #ffcc00;
+    --color-accion: #022c44;
     --azul-noche: #022c44;
     --celeste-suave: #eafaff;
     --celeste-claro: #d6f5fc;
@@ -189,8 +189,8 @@ body {
 }
 
 .boton-accion-total {
-    background-color: var(--amarillo-accion);
-    color: var(--azul-institucional);
+    background-color: var(--color-accion);
+    color: var(--blanco);
     padding: 15px;
     border: none;
     border-radius: 10px;
@@ -199,8 +199,8 @@ body {
     width: 100%;
 }
 
-.boton-accion-total:hover {
-    opacity: 0.9;
+.boton-accion-total:hover:not(:disabled) {
+    background-color: var(--azul-institucional);
 }
 
 .boton-editar {
@@ -281,6 +281,8 @@ body {
     left: 50%;
     transform: translate(-50%, -50%);
     box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    max-height: 90vh;
+    overflow-y: auto;
 }
 
 .cerrar-ventana {
@@ -337,6 +339,17 @@ body {
 }
 
 .fila-input input {
+    flex: 1;
+    min-width: 0;
+}
+
+.fila-fecha {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.fila-fecha select {
     flex: 1;
     min-width: 0;
 }
@@ -1303,15 +1316,17 @@ body {
     font-weight: 600;
 }
 
-/* Cuadro con las iniciales del doctor (hasta que exista la foto) */
+/* Cuadro con la foto del doctor o sus iniciales si no tiene */
 .avatar-iniciales {
     --tamano: 64px;
+    position: relative;
     display: grid;
     place-items: center;
     flex-shrink: 0;
     width: var(--tamano);
     height: var(--tamano);
     border-radius: 14px;
+    overflow: hidden;
     background-color: var(--celeste-claro);
     font-size: calc(var(--tamano) * 0.35);
     font-weight: 800;
@@ -1319,6 +1334,8 @@ body {
 }
 
 .avatar-iniciales img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
@@ -1511,4 +1528,244 @@ body {
     .panel-formulario {
         padding: 24px 20px;
     }
+}
+.campo-password {
+    position: relative;
+    width: 100%;
+}
+
+.campo-password input {
+    width: 100%;
+    padding-right: 44px;
+    box-sizing: border-box;
+}
+
+.btn-ver-password {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    color: #5a6b7b;
+    padding: 4px;
+    line-height: 1;
+}
+
+.btn-ver-password:hover {
+    color: #0b2e4a;
+}
+
+.requisitos-password {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    font-size: 0.9rem;
+    color: #6b7785;
+}
+
+.requisitos-password li::before {
+    content: "○";
+    display: inline-block;
+    width: 1.4em;
+    font-weight: 700;
+}
+
+.requisitos-password li.cumplido {
+    color: #1e8e3e;
+}
+
+.requisitos-password li.cumplido::before {
+    content: "✓";
+}
+/* ===== Modal de registro compacto (sin scroll) ===== */
+#modal-registro .cuadro-emergente {
+    padding: 24px 32px;
+    max-height: 96vh;
+    overflow-y: auto; /* solo aparece si la pantalla es muy baja */
+}
+
+#modal-registro .cuadro-emergente h3 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+#modal-registro .cerrar-ventana {
+    top: 10px;
+    right: 20px;
+}
+
+#modal-registro .formulario-estandar {
+    gap: 10px;
+    margin-top: 12px;
+}
+
+#modal-registro .formulario-estandar input,
+#modal-registro .selector-estandar {
+    padding: 10px 14px;
+    font-size: 0.95rem;
+}
+
+#modal-registro .campo-password input {
+    padding-right: 44px;
+}
+
+#modal-registro .fila-input {
+    gap: 10px;
+}
+
+#modal-registro .etiqueta-selector {
+    font-size: 0.9rem;
+}
+
+#modal-registro .requisitos-password {
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+    font-size: 0.8rem;
+}
+
+#modal-registro .requisitos-password li::before {
+    width: 1.2em;
+}
+
+#modal-registro .boton-accion-total {
+    padding: 12px;
+}
+/* ===== Navbar cómodo y estable ===== */
+.encabezado-navegacion {
+    justify-content: flex-start;
+    gap: 28px;
+    padding: 0.7rem 4%;
+}
+
+.logotipo {
+    flex-shrink: 0;
+    gap: 12px;
+}
+
+.logotipo img {
+    flex-shrink: 0;
+}
+
+.logotipo h1 {
+    font-size: 1.05rem;
+    line-height: 1.15;
+    max-width: 12em;
+}
+
+.menu-principal {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+}
+
+.menu-principal a {
+    margin: 0;
+    padding: 8px 12px;
+    white-space: nowrap;
+    border-radius: 8px;
+}
+
+.menu-principal a:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.menu-principal a.enlace-activo {
+    padding: 8px 12px 6px;
+    border-bottom: 2px solid var(--blanco);
+    border-radius: 8px 8px 0 0;
+}
+
+/* Zona de sesión */
+.botones-acceso {
+    flex-shrink: 0;
+    gap: 10px;
+}
+
+.sesion-usuario {
+    gap: 14px;
+}
+
+.sesion-usuario .texto-azul {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.encabezado-navegacion .boton-blanco,
+.encabezado-navegacion .boton-azul {
+    padding: 9px 18px;
+    white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+    .encabezado-navegacion {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .botones-acceso {
+        margin-left: auto;
+    }
+
+    .menu-principal {
+        order: 3;
+        width: 100%;
+        margin-right: 0;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+}
+
+/* Celular: todo apilado y centrado (como ya estaba) */
+@media (max-width: 768px) {
+    .encabezado-navegacion {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .botones-acceso {
+        margin-left: 0;
+    }
+
+    .menu-principal {
+        order: 0;
+    }
+}
+#caja-sesion-invitado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.encabezado-navegacion .boton-blanco,
+.encabezado-navegacion .boton-azul {
+    font-size: 1rem;
+    line-height: 1.2;
+    padding: 10px 20px;
+    border-radius: 10px;
+}
+
+/* Enlace al ingreso de doctores dentro del modal de login */
+.enlace-acceso-doctor {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.enlace-acceso-doctor a {
+    color: var(--azul-institucional);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace-acceso-doctor a:hover {
+    text-decoration: underline;
 }

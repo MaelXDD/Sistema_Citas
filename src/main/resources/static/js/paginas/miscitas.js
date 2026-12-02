@@ -39,13 +39,12 @@ function configurarFiltrosEstado(idPaciente) {
 
 /**
  * Estado que ve el paciente. Una cita pendiente o confirmada cuya hora ya pasó
- * se muestra como VENCIDA, porque ya no se puede atender ni cancelar.
+ * se muestra como COMPLETADA.
  */
 function estadoDe(cita) {
     const estado = cita.estado || 'PENDIENTE';
     const sigueActiva = ESTADOS_ACTIVOS.includes(estado);
-
-    return sigueActiva && citaYaTermino(cita.fechaCita, cita.horaCita) ? 'VENCIDA' : estado;
+    return sigueActiva && citaYaTermino(cita.fechaCita, cita.horaCita) ? 'COMPLETADA' : estado;
 }
 
 /**
@@ -168,7 +167,7 @@ function dibujarCitas(idPaciente) {
             btnAnular.addEventListener('click', () => {
                 cancelarCita(cita.idCita, idPaciente);
             });
-        } else if (estado === 'COMPLETADA' || estado === 'VENCIDA') {
+        } else if (estado === 'COMPLETADA') {
             btnPdf.classList.remove('oculto');
         }
 
@@ -204,8 +203,7 @@ async function cancelarCita(idCita, idPaciente) {
             await Notificacion.exito('Cita cancelada', 'Tu cita fue cancelada correctamente.');
             await cargarCitasPaciente(idPaciente);
         } else {
-            const error = await respuesta.json().catch(() => ({}));
-            Notificacion.error('No se pudo cancelar', error.mensaje || 'Error al cancelar la cita.');
+            Notificacion.error('No se pudo cancelar', await leerMensajeError(respuesta, 'Error al cancelar la cita.'));
         }
     } catch {
         Notificacion.error('Error de red', 'No hubo respuesta del servidor.');

@@ -18,8 +18,8 @@ import java.util.Optional;
 /**
  * Emite y valida el JWT (HS256) que comparten este backend y el servicio del bot (Python).
  *
- * Si {@code bot.jwt.secret} no está configurado el servicio queda desactivado:
- * el login sigue funcionando igual que antes (sin token) y /api/bot/** responde 401.
+ * {@code bot.jwt.secret} es obligatorio: la app no arranca sin él. El claim "rol" decide el acceso
+ * (ADMIN, DOCTOR, PACIENTE) y el subject es el id de la tabla de ese rol (paciente o doctor).
  */
 @Service
 public class JwtService {
@@ -32,13 +32,13 @@ public class JwtService {
                       @Value("${bot.jwt.issuer:citas-api}") String issuer,
                       @Value("${bot.jwt.ttl-hours:8}") long ttlHoras) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        // Obligatorio: sin secreto el JWT quedaría desactivado y no habría login de doctor ni rutas protegidas.
         if (bytes.length == 0) {
-            this.key = null;
+            throw new IllegalStateException("bot.jwt.secret es obligatorio (mínimo 32 caracteres)");
         } else if (bytes.length < 32) {
             throw new IllegalStateException("bot.jwt.secret debe tener al menos 32 caracteres");
-        } else {
-            this.key = Keys.hmacShaKeyFor(bytes);
         }
+        this.key = Keys.hmacShaKeyFor(bytes);
         this.issuer = issuer;
         this.ttlHoras = ttlHoras;
     }
@@ -49,15 +49,20 @@ public class JwtService {
 
     /** @return el token, o null si el servicio está desactivado. */
     public String emitir(Paciente p) {
+        return emitir(p.getIdPaciente(), p.getRol(), p.getNombres());
+    }
+
+    /** Versión genérica: {@code id} es el de la tabla del rol (paciente o doctor). */
+    public String emitir(Integer id, String rol, String nombre) {
         if (!habilitado()) return null;
         Instant ahora = Instant.now();
         return Jwts.builder()
-                .setSubject(String.valueOf(p.getIdPaciente()))
+                .setSubject(String.valueOf(id))
                 .setIssuer(issuer)
                 .setIssuedAt(Date.from(ahora))
                 .setExpiration(Date.from(ahora.plusSeconds(ttlHoras * 3600)))
-                .claim("rol", p.getRol())
-                .claim("nombre", p.getNombres())
+                .claim("rol", rol)
+                .claim("nombre", nombre)
                 .signWith(key, SignatureAlgorithm.HS256)
                 .compact();
     }

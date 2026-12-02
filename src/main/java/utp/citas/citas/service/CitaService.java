@@ -12,6 +12,19 @@ import java.util.List;
 public interface CitaService {
 
     /**
+     * Crea una cita aplicando la regla de asegurados.
+     *
+     * <p>Si el paciente es asegurado la consulta es gratuita: monto 0 y estado
+     * CONFIRMADA (no requiere pago). Si no lo es, el monto es la tarifa de la
+     * especialidad del doctor y el estado inicial es PENDIENTE. Ni el monto ni
+     * el estado se toman de lo que envíe el cliente.</p>
+     *
+     * @param cita cita con el paciente y el doctor (basta con sus identificadores)
+     * @return la cita guardada
+     */
+    Cita crear(Cita cita);
+
+    /**
      * Obtiene todas las citas registradas para un paciente especifico.
      *
      * @param idPaciente identificador del paciente

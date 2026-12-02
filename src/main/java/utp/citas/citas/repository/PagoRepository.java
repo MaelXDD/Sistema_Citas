@@ -22,4 +22,7 @@ public interface PagoRepository extends JpaRepository<Pago, Integer> {
     List<Pago> findByPaciente(@Param("idPaciente") Integer idPaciente);
 
     List<Pago> findByEstadoPago(String estadoPago);
+
+    @Query("SELECT p FROM Pago p JOIN FETCH p.cita c WHERE c.idCita IN :ids")
+    List<Pago> findByCitaIds(@Param("ids") java.util.Collection<Integer> ids);
 }

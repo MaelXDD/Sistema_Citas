@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -39,6 +40,7 @@ public class Paciente {
     private String telefono;
 
     @NotNull(message = "La fecha de nacimiento es obligatoria")
+    @PastOrPresent(message = "La fecha de nacimiento no puede ser futura.")
     @Column(name = "fecha_nac", nullable = false)
     private LocalDate fechaNac;
 
@@ -55,6 +57,23 @@ public class Paciente {
     @Column(name = "activo")
     private Boolean activo = true;
 
+    // El rol lo fija el servidor: READ_ONLY evita que alguien se registre enviando "rol": "ADMIN".
+    // Los administradores se crean directamente en la base de datos.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Column(name = "rol", nullable = false, length = 20)
     private String rol = "PACIENTE";
+
+    // Condición de asegurado: la valida solo el administrador. READ_ONLY hace que
+    // Jackson ignore estos campos si llegan en un JSON (p. ej. al registrarse).
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "asegurado", nullable = false)
+    private Boolean asegurado = false;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "tipo_seguro", length = 20)
+    private String tipoSeguro;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "nro_seguro", length = 30)
+    private String nroSeguro;
 }

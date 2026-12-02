@@ -27,7 +27,6 @@ function configurarNavegacionVistas() {
         document.getElementById('tituloFormulario').textContent      = "Registrar Especialidad";
         document.getElementById('descripcionFormulario').textContent = "Ingrese los datos requeridos para registrar la especialidad en el sistema.";
         document.getElementById('inputIdEspecialidad').value         = "";
-        document.getElementById('inputIdPrecio').value               = "";
         form?.reset();
 
         vistaTabla.classList.add('oculto');
@@ -126,14 +125,11 @@ async function cargarEspecialidades() {
             return;
         }
 
-        const [doctoresPorEspecialidad, precios] = await Promise.all([
-            consultarDoctoresPorEspecialidad(),
-            Promise.all(especialidades.map(esp => consultarPrecio(esp.idEspecialidad)))
-        ]);
+        const doctoresPorEspecialidad = await consultarDoctoresPorEspecialidad();
 
-        listaEspecialidades = especialidades.map((esp, i) => ({
+        listaEspecialidades = especialidades.map((esp) => ({
             esp,
-            precio: precios[i],
+            precio: esp.monto != null ? { monto: esp.monto } : null,
             doctores: doctoresPorEspecialidad.get(esp.idEspecialidad) ?? []
         }));
 
@@ -217,6 +213,14 @@ function mostrarPagina(pagina) {
 function crearFilaMedico({ doctor, horarios }) {
     const fila = document.getElementById('tpl-medico').content.cloneNode(true);
 
+    // Foto del doctor; si no tiene, el espacio queda vacío
+    if (doctor.fotoUrl) {
+        const img = document.createElement('img');
+        img.src = doctor.fotoUrl;
+        img.alt = `Dr(a). ${doctor.nombres} ${doctor.apellidos}`;
+        fila.querySelector('.medico-foto').appendChild(img);
+    }
+
     fila.querySelector('.medico-nombre').textContent = `Dr(a). ${doctor.nombres} ${doctor.apellidos}`;
 
     const lineas = fila.querySelector('.medico-horario-lineas');
@@ -290,14 +294,14 @@ function configurarContadorDescripcion() {
 /**
  * Prepara el formulario para editar datos de especialidad y precio.
  * @param {Object} esp - Objeto de la especialidad.
- * @param {Object|null} precio - Objeto de la tabla precios si existe.
+ * @param {{monto: number}|null} precio - Tarifa (columna monto de especialidades), si tiene.
  */
 function prepararEdicionEspecialidad(esp, precio) {
     document.getElementById('inputIdEspecialidad').value = esp.idEspecialidad;
-    document.getElementById('inputIdPrecio').value       = precio ? precio.idPrecio : '';
+    // Sin esto el campo quedaba vacío y al guardar se borraba la tarifa (monto = null).
+    document.getElementById('inputPrecio').value         = precio ? precio.monto : '';
     document.getElementById('inputNombre').value         = esp.nombre;
     document.getElementById('inputDescripcion').value    = esp.descripcion || '';
-    document.getElementById('inputPrecio').value         = precio ? precio.monto : '';
     actualizarContadorDescripcion();
 
     document.getElementById('tituloFormulario').textContent      = "Modificar Especialidad";
@@ -318,14 +322,15 @@ function configurarFormularioEspecialidades() {
         e.preventDefault();
 
         const idEsp    = document.getElementById('inputIdEspecialidad').value;
-        const idPrecio = document.getElementById('inputIdPrecio').value;
         const nombre   = document.getElementById('inputNombre').value.trim();
         const desc     = document.getElementById('inputDescripcion').value.trim();
         const precio   = document.getElementById('inputPrecio').value;
 
+        const montoNum = parseFloat(precio);
         const payloadEsp = {
             nombre: nombre,
             descripcion: desc || null,
+            monto: montoNum > 0 ? montoNum : null,
             activo: true
         };
 
@@ -340,28 +345,10 @@ function configurarFormularioEspecialidades() {
                 body: JSON.stringify(payloadEsp)
             });
 
-            if (!resEsp.ok) throw new Error();
-            const espGuardada = await resEsp.json();
-
-            // Si se ingresó precio, registrar o actualizar en la tabla precios
-            if (precio && parseFloat(precio) > 0) {
-                const payloadPrecio = {
-                    especialidad: { idEspecialidad: espGuardada.idEspecialidad },
-                    descripcion: `Tarifa consulta ${espGuardada.nombre}`,
-                    monto: parseFloat(precio),
-                    activo: true
-                };
-
-                const urlPrecio = idPrecio ? `${CONFIG.API_URL}/precios/${idPrecio}` : `${CONFIG.API_URL}/precios`;
-                const metodoPrecio = idPrecio ? 'PUT' : 'POST';
-
-                await fetch(urlPrecio, {
-                    method: metodoPrecio,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payloadPrecio)
-                });
+            if (!resEsp.ok) {
+                throw new Error(await leerMensajeError(resEsp, 'No se pudieron registrar los datos de la especialidad.'));
             }
-
+            // La tarifa ya se guardó junto con la especialidad (campo monto)
             form.reset();
             document.getElementById('vistaFormulario').classList.add('oculto');
             document.getElementById('vistaTabla').classList.remove('oculto');
@@ -371,8 +358,8 @@ function configurarFormularioEspecialidades() {
                 esEdicion ? '¡Cambios Guardados!' : '¡Especialidad Creada!',
                 esEdicion ? 'La especialidad y su precio han sido actualizados.' : 'Se registró la nueva especialidad con éxito.'
             );
-        } catch {
-            Notificacion.error('Error al guardar', 'No se pudieron registrar los datos de la especialidad.');
+        } catch (error) {
+            Notificacion.error('Error al guardar', mensajeDeError(error, 'No se pudieron registrar los datos de la especialidad.'));
         }
     });
 }
@@ -408,7 +395,7 @@ async function alternarEstadoEspecialidad(esp) {
             await cargarEspecialidades();
             Notificacion.exito('Estado modificado', `La especialidad se encuentra ahora ${!esp.activo ? 'activa' : 'inactiva'}.`);
         } else {
-            Notificacion.error('Error', 'No se pudo actualizar el estado de la especialidad.');
+            Notificacion.error('Error', await leerMensajeError(res, 'No se pudo actualizar el estado de la especialidad.'));
         }
     } catch {
         Notificacion.error('Error de red', 'No hubo respuesta del servidor.');

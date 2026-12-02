@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon" type="image/png" href="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/Escudo_de_lima.png">
     <link rel="stylesheet" href="/css/estilo.css">
     <link rel="stylesheet" href="/css/paginas/sobre_nosotros.css">
     <link rel="stylesheet" href="/css/bot.css">
@@ -209,7 +210,7 @@
                 </div>
                 <div class="item-contacto">
                     <i class="bi bi-question-circle"></i>
-                    <span>Preguntas frecuentes</span>
+                    <a href="/preguntas_frecuentes.html">Preguntas frecuentes</a>
                 </div>
             </div>
 
@@ -242,7 +243,12 @@
         <h3>Iniciar Sesión</h3>
         <form id="loginForm" class="formulario-estandar">
             <input type="email" name="correo" placeholder="Ingresa tu correo" required>
-            <input type="password" name="password" placeholder="Ingresa tu contraseña" required>
+            <div class="campo-password">
+                <input type="password" name="password" placeholder="Ingresa tu contraseña" required>
+                <button type="button" class="btn-ver-password" aria-label="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
             <button type="submit" class="boton-accion-total">Iniciar Sesión</button>
         </form>
     </div>
@@ -259,10 +265,48 @@
             </div>
             <input type="email" name="correo" placeholder="Correo" maxlength="100" required>
             <input type="text" id="reg-dni" name="dni" placeholder="DNI" maxlength="8" required>
-            <input type="text" id="reg-telefono" name="telefono" placeholder="Teléfono" maxlength="9">
-            <input type="date" name="fechaNac" required>
+            <input type="text" id="reg-telefono" name="telefono" placeholder="Teléfono" maxlength="9" required>
+            <div class="contenedor-selector">
+                <span class="etiqueta-selector">Fecha de nacimiento</span>
+                <div class="fila-fecha">
+                    <select id="reg-dia" class="selector-estandar" aria-label="Día" required>
+                        <option value="">Día</option>
+                    </select>
+                    <select id="reg-mes" class="selector-estandar" aria-label="Mes" required>
+                        <option value="">Mes</option>
+                        <option value="1">Enero</option>
+                        <option value="2">Febrero</option>
+                        <option value="3">Marzo</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Mayo</option>
+                        <option value="6">Junio</option>
+                        <option value="7">Julio</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Septiembre</option>
+                        <option value="10">Octubre</option>
+                        <option value="11">Noviembre</option>
+                        <option value="12">Diciembre</option>
+                    </select>
+                    <select id="reg-anio" class="selector-estandar" aria-label="Año" required>
+                        <option value="">Año</option>
+                    </select>
+                </div>
+                <input type="hidden" id="reg-fecha" name="fechaNac">
+            </div>
             <input type="text" name="direccion" placeholder="Dirección" maxlength="150" required>
-            <input type="password" name="password" placeholder="Contraseña" maxlength="50" required>
+            <div class="campo-password">
+                <input type="password" id="reg-password" name="password" placeholder="Contraseña" maxlength="50" required>
+                <button type="button" class="btn-ver-password" aria-label="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <ul class="requisitos-password" id="requisitos-password">
+                <li data-req="longitud">Mínimo 8 caracteres</li>
+                <li data-req="mayuscula">Una letra mayúscula</li>
+                <li data-req="minuscula">Una letra minúscula</li>
+                <li data-req="numero">Un número</li>
+                <li data-req="simbolo">Un símbolo (!@#$%...)</li>
+            </ul>
             <button type="submit" class="boton-accion-total">Crear cuenta</button>
         </form>
     </div>
@@ -272,6 +316,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/js/comun/configuracion.js"></script>
 <script src="/js/comun/utilidades.js"></script>
+<script src="/js/comun/password.js"></script>
 <script src="/js/comun/sesion.js"></script>
 <script src="/js/bot/bot-widget.js"></script>
 </body>

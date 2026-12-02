@@ -1,5 +1,6 @@
 package utp.citas.citas.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 
 @Data
@@ -53,4 +55,22 @@ public class Doctor {
 
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
+
+    @Column(name = "foto_url")
+    private String fotoUrl;
+
+    // Hash BCrypt. WRITE_ONLY: nunca sale en el JSON (GET /api/doctores devuelve la entidad completa).
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @ToString.Exclude
+    @Column(name = "password", nullable = false)
+    private String password;
+
+    // Fijos desde el servidor: el cliente no puede cambiarlos.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "rol", nullable = false, length = 20)
+    private String rol = "DOCTOR";
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "debe_cambiar_password", nullable = false)
+    private Boolean debeCambiarPassword = true;
 }

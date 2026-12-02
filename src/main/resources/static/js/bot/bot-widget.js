@@ -196,7 +196,8 @@
     }
 
     function refresh() {
-        const conSesion = !!token();
+        // Solo pacientes: /api/bot/** responde 403 a doctores y admin.
+        const conSesion = !!token() && paciente()?.rol === 'PACIENTE';
         if (conSesion && !root) construir();
         if (root) {
             root.hidden = !conSesion;

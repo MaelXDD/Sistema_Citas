@@ -1,5 +1,7 @@
 package utp.citas.citas.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,6 +20,7 @@ import utp.citas.citas.service.impl.ReporteService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /**
@@ -28,6 +31,8 @@ import java.util.UUID;
 @RequestMapping("/api/reportes")
 @CrossOrigin(origins = "*")
 public class ReporteController {
+
+    private static final Logger log = LoggerFactory.getLogger(ReporteController.class);
 
     private final ReporteService reporteService;
     private final CitaRepository citaRepository;
@@ -62,6 +67,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Directorio_Doctores.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -73,7 +79,7 @@ public class ReporteController {
     public ResponseEntity<byte[]> descargarReporteCita(@PathVariable Integer idCita) {
         try {
             Cita cita = citaRepository.findById(idCita)
-                    .orElseThrow(() -> new RuntimeException("Cita no encontrada"));
+                    .orElseThrow(() -> new NoSuchElementException("Cita no encontrada"));
 
             byte[] pdfBytes = reporteService.generarReporteCitaPDF(idCita);
 
@@ -85,7 +91,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", nombreArchivo);
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -102,6 +108,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Especialidades.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -121,7 +128,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Consulta3.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -142,7 +149,8 @@ public class ReporteController {
                         (String) r[2],
                         (String) r[3],
                         ((Number) r[4]).longValue(),
-                        (BigDecimal) r[5]
+                        (BigDecimal) r[5],
+                        (String) r[7]
                 ))
                 .collect(java.util.stream.Collectors.toList());
 
@@ -197,6 +205,7 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Pacientes_Especialidad_" + idEspecialidad + ".pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
@@ -215,6 +224,26 @@ public class ReporteController {
             headers.setContentDispositionFormData("inline", "Reporte_Doctores_Citas.pdf");
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
         } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Genera el reporte de horarios médicos en PDF, con los turnos activos de cada doctor.
+     *
+     * @return PDF con doctor, especialidad, día, horario, turno, horas y tarifa.
+     */
+    @GetMapping("/horarios/pdf")
+    public ResponseEntity<byte[]> descargarReporteHorarios() {
+        try {
+            byte[] pdfBytes = reporteService.generarReporteHorariosPDF();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDispositionFormData("inline", "Reporte_Horarios.pdf");
+            return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+        } catch (Exception e) {
+            log.error("Error generando el PDF del reporte", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

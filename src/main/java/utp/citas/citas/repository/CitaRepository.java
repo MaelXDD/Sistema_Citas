@@ -18,6 +18,37 @@ public interface CitaRepository extends JpaRepository<Cita, Integer> {
 
     List<Cita> findByEstado(String estado);
 
+    // ─── Citas del día (vistas Admin y Doctor) ───────────────────────────────
+
+    @Query("""
+        SELECT c FROM Cita c
+        JOIN FETCH c.paciente
+        JOIN FETCH c.doctor d
+        JOIN FETCH d.especialidad
+        WHERE c.fechaCita = :fecha
+        ORDER BY c.horaCita
+    """)
+    List<Cita> findDelDia(@Param("fecha") LocalDate fecha);
+
+    @Query("""
+        SELECT c FROM Cita c
+        JOIN FETCH c.paciente
+        JOIN FETCH c.doctor d
+        JOIN FETCH d.especialidad
+        WHERE c.fechaCita = :fecha AND d.idDoctor = :idDoctor
+        ORDER BY c.horaCita
+    """)
+    List<Cita> findDelDiaPorDoctor(@Param("fecha") LocalDate fecha, @Param("idDoctor") Integer idDoctor);
+
+    @Query("""
+        SELECT c FROM Cita c
+        JOIN FETCH c.paciente
+        JOIN FETCH c.doctor d
+        JOIN FETCH d.especialidad
+        WHERE c.idCita = :id
+    """)
+    java.util.Optional<Cita> findDetalleById(@Param("id") Integer id);
+
     boolean existsByDoctor_IdDoctorAndFechaCitaAndHoraCitaAndEstadoNot(
             Integer idDoctor, LocalDate fechaCita, java.time.LocalTime horaCita, String estado
     );
@@ -62,7 +93,8 @@ public interface CitaRepository extends JpaRepository<Cita, Integer> {
             ROW_NUMBER() OVER (
                 PARTITION BY e.id_especialidad
                 ORDER BY COUNT(DISTINCT c.id_cita) DESC
-            ) AS rn
+            ) AS rn,
+            d.foto_url AS foto_url
         FROM especialidades e
         JOIN doctores d ON d.id_especialidad = e.id_especialidad
         JOIN citas c ON c.id_doctor = d.id_doctor
@@ -71,7 +103,7 @@ public interface CitaRepository extends JpaRepository<Cita, Integer> {
           AND pa.estado_pago = 'COMPLETADO'
           AND (:idEspecialidad IS NULL OR e.id_especialidad = :idEspecialidad)
           AND (:estado IS NULL OR c.estado = :estado)
-        GROUP BY e.id_especialidad, e.nombre, d.id_doctor, d.nombres, d.apellidos
+        GROUP BY e.id_especialidad, e.nombre, d.id_doctor, d.nombres, d.apellidos, d.foto_url
     ) t
     WHERE rn = 1
     ORDER BY ingresos DESC

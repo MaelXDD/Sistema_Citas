@@ -1,5 +1,6 @@
 package utp.citas.citas.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -47,4 +48,9 @@ public class Pago {
 
     @Column(name = "referencia", length = 100)
     private String referencia;
+
+    // Ruta del comprobante en Supabase Storage (segunda fase). La asigna el servidor.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "comprobante_path")
+    private String comprobantePath;
 }

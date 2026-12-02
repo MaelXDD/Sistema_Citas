@@ -80,13 +80,15 @@ function atiendeHoy(horarios) {
 }
 
 /**
- * Consulta la tarifa de una especialidad en la tabla precios.
+ * Consulta la tarifa de una especialidad (columna monto de especialidades).
  * @returns {Promise<Object|null>} El precio, o null si no tiene tarifa.
  */
 async function consultarPrecio(idEspecialidad) {
     try {
-        const respuesta = await fetch(`${CONFIG.API_URL}/precios/especialidad/${idEspecialidad}`);
-        return respuesta.ok ? await respuesta.json() : null;
+        const respuesta = await fetch(`${CONFIG.API_URL}/especialidades/${idEspecialidad}`);
+        if (!respuesta.ok) return null;
+        const esp = await respuesta.json();
+        return esp.monto != null ? { monto: esp.monto } : null;
     } catch {
         return null;
     }

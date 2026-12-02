@@ -6,9 +6,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import utp.citas.citas.model.Doctor;
 import utp.citas.citas.model.Horario;
+import utp.citas.citas.security.JwtService;
+import utp.citas.citas.service.DoctorCredencialesService;
 import utp.citas.citas.service.DoctorService;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
 
@@ -36,13 +40,48 @@ public class DoctorController {
      */
     private final DoctorService doctorService;
 
+    /** Login del doctor y cambio de contraseña. */
+    private final DoctorCredencialesService credencialesService;
+
+    /** Emite el JWT del doctor (rol DOCTOR). */
+    private final JwtService jwtService;
+
     /**
      * Constructor para la inyección de dependencias.
      *
-     * @param doctorService servicio de doctores
+     * @param doctorService       servicio de doctores
+     * @param credencialesService servicio de credenciales del doctor
+     * @param jwtService          emisor de tokens
      */
-    public DoctorController(DoctorService doctorService) {
+    public DoctorController(DoctorService doctorService,
+                            DoctorCredencialesService credencialesService,
+                            JwtService jwtService) {
         this.doctorService = doctorService;
+        this.credencialesService = credencialesService;
+        this.jwtService = jwtService;
+    }
+
+    /**
+     * Login del doctor con correo y contraseña. Devuelve los datos de sesión + el JWT en "token".
+     * Credenciales incorrectas: 400 con {"mensaje": ...} (GlobalExceptionHandler).
+     *
+     * @param credenciales mapa con "correo" y "password"
+     * @return datos de sesión del doctor y token (nunca la contraseña)
+     */
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, Object>> login(@RequestBody Map<String, String> credenciales) {
+        Doctor doctor = credencialesService.login(credenciales.get("correo"), credenciales.get("password"));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("idDoctor", doctor.getIdDoctor());
+        body.put("nombres", doctor.getNombres());
+        body.put("apellidos", doctor.getApellidos());
+        body.put("correo", doctor.getCorreo());
+        body.put("dni", doctor.getDni());
+        body.put("rol", doctor.getRol());
+        body.put("debeCambiarPassword", Boolean.TRUE.equals(doctor.getDebeCambiarPassword()));
+        body.put("token", jwtService.emitir(doctor.getIdDoctor(), doctor.getRol(), doctor.getNombres()));
+        return ResponseEntity.ok(body);
     }
 
     /**

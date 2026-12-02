@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/Escudo_de_lima.png">
     <link rel="stylesheet" href="/css/estilo.css">
     <link rel="stylesheet" href="/css/paginas/index.css">
     <link rel="stylesheet" href="/css/bot.css">
@@ -93,7 +94,7 @@
 
                 <ul class="garantias">
                     <li>Atención con DNI</li>
-                    <li>Rampa y ascensor</li>
+                    <li>Atención prioritaria a adultos mayores</li>
                     <li>Pago en caja o Yape</li>
                 </ul>
             </div>
@@ -108,7 +109,7 @@
                     <h2>¿Cómo reservar tu cita médica? Solo 4 pasos sencillos</h2>
                     <p>Siga estos pasos para que usted o su familiar reserven sin complicaciones.</p>
                 </div>
-                <a class="btn-claro" href="#" id="btn-videos-ayuda">Ver videos explicativos</a>
+                <a class="btn-claro" href="#" id="btn-videos-ayuda" data-video="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/sistema-citas-vid.mp4">Ver video explicativo</a>
             </div>
 
             <ol class="rejilla col-4">
@@ -155,7 +156,7 @@
                     <h2>Nuestras Especialidades</h2>
                     <p>Atención personalizada y doctores colegiados con amplia experiencia en adultos y familias.</p>
                 </div>
-                <a class="enlace-listado" href="/especialidades.html">Ver listado completo de servicios</a>
+                <a class="enlace-listado" href="/servicios.html">Ver listado completo de servicios</a>
             </div>
 
             <div class="rejilla col-3">
@@ -249,7 +250,7 @@
 
                 <ul class="sede-datos">
                     <li><strong>Dirección</strong>Av. Nicolás de Ayllón (Carretera Central) Km. 7.5, Vitarte - Lima.</li>
-                    <li><strong>Accesibilidad</strong>Rampas de ingreso, ascensores y personal de apoyo en puerta.</li>
+                    <li><strong>Atención preferencial</strong>Orientadores que asisten de inmediato a adultos mayores y a sus familiares.</li>
                     <li><strong>Teléfonos de ayuda</strong><a href="tel:08004442222">0800-444-2222</a> · <a href="tel:015551234">(01) 555-1234</a></li>
                 </ul>
             </div>
@@ -273,7 +274,7 @@
                 <h4>Navegación</h4>
                 <ul>
                     <li><a href="/index.html">Inicio</a></li>
-                    <li><a href="/index.html#especialidadesdest">Especialidades</a></li>
+                    <li><a href="/citas.html">Especialidades</a></li>
                     <li><a href="/sobre_nosotros.html">Sobre Nosotros</a></li>
                     <li><a href="/mision.html">Misión</a></li>
                     <li><a href="/vision.html">Visión</a></li>
@@ -288,7 +289,7 @@
                 </div>
                 <div class="item-contacto">
                     <i class="bi bi-question-circle"></i>
-                    <span>Preguntas frecuentes</span>
+                    <a href="/preguntas_frecuentes.html">Preguntas frecuentes</a>
                 </div>
             </div>
 
@@ -321,7 +322,12 @@
         <h3>Iniciar Sesión</h3>
         <form id="loginForm" class="formulario-estandar">
             <input type="email" name="correo" placeholder="Ingresa tu correo" required>
-            <input type="password" name="password" placeholder="Ingresa tu contraseña" required>
+            <div class="campo-password">
+                <input type="password" name="password" placeholder="Ingresa tu contraseña" required>
+                <button type="button" class="btn-ver-password" aria-label="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
             <button type="submit" class="boton-accion-total">Iniciar Sesión</button>
         </form>
     </div>
@@ -338,10 +344,48 @@
             </div>
             <input type="email" name="correo" placeholder="Correo" maxlength="100" required>
             <input type="text" id="reg-dni" name="dni" placeholder="DNI" maxlength="8" required>
-            <input type="text" id="reg-telefono" name="telefono" placeholder="Teléfono" maxlength="9">
-            <input type="date" name="fechaNac" required>
+            <input type="text" id="reg-telefono" name="telefono" placeholder="Teléfono" maxlength="9" required>
+            <div class="contenedor-selector">
+                <span class="etiqueta-selector">Fecha de nacimiento</span>
+                <div class="fila-fecha">
+                    <select id="reg-dia" class="selector-estandar" aria-label="Día" required>
+                        <option value="">Día</option>
+                    </select>
+                    <select id="reg-mes" class="selector-estandar" aria-label="Mes" required>
+                        <option value="">Mes</option>
+                        <option value="1">Enero</option>
+                        <option value="2">Febrero</option>
+                        <option value="3">Marzo</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Mayo</option>
+                        <option value="6">Junio</option>
+                        <option value="7">Julio</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Septiembre</option>
+                        <option value="10">Octubre</option>
+                        <option value="11">Noviembre</option>
+                        <option value="12">Diciembre</option>
+                    </select>
+                    <select id="reg-anio" class="selector-estandar" aria-label="Año" required>
+                        <option value="">Año</option>
+                    </select>
+                </div>
+                <input type="hidden" id="reg-fecha" name="fechaNac">
+            </div>
             <input type="text" name="direccion" placeholder="Dirección" maxlength="150" required>
-            <input type="password" name="password" placeholder="Contraseña" maxlength="50" required>
+            <div class="campo-password">
+                <input type="password" id="reg-password" name="password" placeholder="Contraseña" maxlength="50" required>
+                <button type="button" class="btn-ver-password" aria-label="Mostrar contraseña">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <ul class="requisitos-password" id="requisitos-password">
+                <li data-req="longitud">Mínimo 8 caracteres</li>
+                <li data-req="mayuscula">Una letra mayúscula</li>
+                <li data-req="minuscula">Una letra minúscula</li>
+                <li data-req="numero">Un número</li>
+                <li data-req="simbolo">Un símbolo (!@#$%...)</li>
+            </ul>
             <button type="submit" class="boton-accion-total">Crear cuenta</button>
         </form>
     </div>
@@ -369,6 +413,13 @@
     </div>
 </div>
 
+<div id="modal-video" class="capa-fondo-modal modal-video">
+    <div class="cuadro-video">
+        <button type="button" class="cerrar-video" id="btn-cerrar-video" aria-label="Cerrar video">&times;</button>
+        <video id="video-explicativo" controls playsinline poster="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/sistema-citas-vid-portada.jpg"></video>
+    </div>
+</div>
+
 <template id="tpl-item-enfermedad">
     <li class="item-enfermedad"></li>
 </template>
@@ -377,6 +428,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/js/comun/configuracion.js"></script>
 <script src="/js/comun/utilidades.js"></script>
+<script src="/js/comun/password.js"></script>
 <script src="/js/comun/sesion.js"></script>
 <script src="/js/bot/bot-widget.js"></script>
 <script src="/js/paginas/index.js"></script>
