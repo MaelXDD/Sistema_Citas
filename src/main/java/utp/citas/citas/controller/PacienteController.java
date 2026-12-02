@@ -72,6 +72,19 @@ public class PacienteController {
     }
 
     /**
+     * Indica si el paciente es asegurado (condición validada por el administrador).
+     * La web lo consulta al reservar para saltarse el pago en las consultas gratuitas.
+     *
+     * @param id identificador del paciente
+     * @return {"asegurado": true|false}
+     */
+    @GetMapping("/{id}/asegurado")
+    public ResponseEntity<Map<String, Object>> asegurado(@PathVariable Integer id) {
+        Paciente paciente = pacienteService.buscarPorId(id);
+        return ResponseEntity.ok(Map.of("asegurado", Boolean.TRUE.equals(paciente.getAsegurado())));
+    }
+
+    /**
      * Endpoint para autenticar a un paciente (login).
      *
      * <p>Recibe un mapa con las credenciales del usuario, específicamente
@@ -101,6 +114,7 @@ public class PacienteController {
             body.put("direccion", paciente.getDireccion());
             body.put("activo", paciente.getActivo());
             body.put("rol", paciente.getRol());
+            body.put("asegurado", Boolean.TRUE.equals(paciente.getAsegurado()));
             body.put("token", jwtService.emitir(paciente));
             return ResponseEntity.ok(body);
         } catch (IllegalArgumentException e) {

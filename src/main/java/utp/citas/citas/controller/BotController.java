@@ -252,7 +252,7 @@ public class BotController {
         masFrecuente(vigentes, c -> nombreDoctor(c.getDoctor()))
                 .ifPresent(v -> m.put("doctorFrecuente", v));
         m.put("citasAtendidas", citas.stream()
-                .filter(c -> List.of("ATENDIDA", "COMPLETADA").contains(c.getEstado().toUpperCase())).count());
+                .filter(c -> "COMPLETADA".equalsIgnoreCase(c.getEstado())).count());
         m.put("citasCanceladas", citas.stream().filter(c -> "CANCELADA".equalsIgnoreCase(c.getEstado())).count());
         m.put("pagosPendientes", vigentes.stream()
                 .filter(c -> pagoRepository.findByCita_IdCita(c.getIdCita())

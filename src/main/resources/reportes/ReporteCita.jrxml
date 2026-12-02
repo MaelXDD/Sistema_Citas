@@ -9,7 +9,7 @@
     p.dni,
     d.nombres || ' ' || d.apellidos AS nombre_doctor,
     e.nombre AS especialidad,
-    COALESCE(pa.monto, e.monto) AS precio,
+    COALESCE(pa.monto, c.monto) AS precio,
     pa.metodo_pago,
     c.fecha_cita,
     c.hora_cita

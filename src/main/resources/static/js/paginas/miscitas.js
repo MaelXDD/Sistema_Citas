@@ -39,13 +39,10 @@ function configurarFiltrosEstado(idPaciente) {
 
 /**
  * Estado que ve el paciente. Una cita pendiente o confirmada cuya hora ya pasó
- * se muestra como COMPLETADA. ATENDIDA es el nombre que el modelo Cita
- * documenta para ese mismo estado, así que se muestra igual.
+ * se muestra como COMPLETADA.
  */
 function estadoDe(cita) {
     const estado = cita.estado || 'PENDIENTE';
-    if (estado === 'ATENDIDA') return 'COMPLETADA';
-
     const sigueActiva = ESTADOS_ACTIVOS.includes(estado);
     return sigueActiva && citaYaTermino(cita.fechaCita, cita.horaCita) ? 'COMPLETADA' : estado;
 }

@@ -18,6 +18,37 @@ public interface CitaRepository extends JpaRepository<Cita, Integer> {
 
     List<Cita> findByEstado(String estado);
 
+    // ─── Citas del día (vistas Admin y Doctor) ───────────────────────────────
+
+    @Query("""
+        SELECT c FROM Cita c
+        JOIN FETCH c.paciente
+        JOIN FETCH c.doctor d
+        JOIN FETCH d.especialidad
+        WHERE c.fechaCita = :fecha
+        ORDER BY c.horaCita
+    """)
+    List<Cita> findDelDia(@Param("fecha") LocalDate fecha);
+
+    @Query("""
+        SELECT c FROM Cita c
+        JOIN FETCH c.paciente
+        JOIN FETCH c.doctor d
+        JOIN FETCH d.especialidad
+        WHERE c.fechaCita = :fecha AND d.idDoctor = :idDoctor
+        ORDER BY c.horaCita
+    """)
+    List<Cita> findDelDiaPorDoctor(@Param("fecha") LocalDate fecha, @Param("idDoctor") Integer idDoctor);
+
+    @Query("""
+        SELECT c FROM Cita c
+        JOIN FETCH c.paciente
+        JOIN FETCH c.doctor d
+        JOIN FETCH d.especialidad
+        WHERE c.idCita = :id
+    """)
+    java.util.Optional<Cita> findDetalleById(@Param("id") Integer id);
+
     boolean existsByDoctor_IdDoctorAndFechaCitaAndHoraCitaAndEstadoNot(
             Integer idDoctor, LocalDate fechaCita, java.time.LocalTime horaCita, String estado
     );

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import utp.citas.citas.model.Cita;
 import utp.citas.citas.repository.CitaRepository;
 import utp.citas.citas.repository.PagoRepository;
+import utp.citas.citas.service.CitaService;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -43,14 +44,22 @@ public class CitaController {
     private final PagoRepository pagoRepository;
 
     /**
+     * Servicio con la regla de negocio de creación de citas (asegurados).
+     */
+    private final CitaService citaService;
+
+    /**
      * Constructor para inyección de dependencias.
      *
      * @param citaRepository repositorio de citas
      * @param pagoRepository repositorio de pagos
+     * @param citaService servicio de citas
      */
-    public CitaController(CitaRepository citaRepository, PagoRepository pagoRepository) {
+    public CitaController(CitaRepository citaRepository, PagoRepository pagoRepository,
+                          CitaService citaService) {
         this.citaRepository = citaRepository;
         this.pagoRepository = pagoRepository;
+        this.citaService = citaService;
     }
 
     /**
@@ -58,8 +67,9 @@ public class CitaController {
      *
      * <p>Al crear la cita:
      * <ul>
-     *   <li>Se establece el estado inicial como "PENDIENTE".</li>
-     *   <li>Se inicia un temporizador de 1 minuto.</li>
+     *   <li>Si el paciente es asegurado, la cita es gratuita: monto 0 y estado "CONFIRMADA".</li>
+     *   <li>Si no, el estado inicial es "PENDIENTE" y el monto es la tarifa de la especialidad.</li>
+     *   <li>Las citas "PENDIENTE" inician un temporizador de 1 minuto.</li>
      *   <li>Si en ese tiempo no se completa el pago, la cita se cancela automáticamente.</li>
      * </ul>
      * </p>
@@ -69,18 +79,19 @@ public class CitaController {
      */
     @PostMapping
     public ResponseEntity<Cita> crear(@Valid @RequestBody Cita cita) {
-        cita.setEstado("PENDIENTE");
-        Cita nuevaCita = citaRepository.save(cita);
+        Cita nuevaCita = citaService.crear(cita);
 
-        // Temporizador automático para cancelar citas pendientes
-        Executors.newSingleThreadScheduledExecutor().schedule(() -> {
-            citaRepository.findById(nuevaCita.getIdCita()).ifPresent(c -> {
-                if ("PENDIENTE".equals(c.getEstado())) {
-                    c.setEstado("CANCELADA");
-                    citaRepository.save(c);
-                }
-            });
-        }, 1, TimeUnit.MINUTES);
+        // Temporizador automático para cancelar citas pendientes (las gratuitas ya nacen confirmadas)
+        if ("PENDIENTE".equals(nuevaCita.getEstado())) {
+            Executors.newSingleThreadScheduledExecutor().schedule(() -> {
+                citaRepository.findById(nuevaCita.getIdCita()).ifPresent(c -> {
+                    if ("PENDIENTE".equals(c.getEstado())) {
+                        c.setEstado("CANCELADA");
+                        citaRepository.save(c);
+                    }
+                });
+            }, 1, TimeUnit.MINUTES);
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevaCita);
     }

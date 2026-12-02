@@ -80,7 +80,7 @@ function atiendeHoy(horarios) {
 }
 
 /**
- * Consulta la tarifa de una especialidad en la tabla precios.
+ * Consulta la tarifa de una especialidad (columna monto de especialidades).
  * @returns {Promise<Object|null>} El precio, o null si no tiene tarifa.
  */
 async function consultarPrecio(idEspecialidad) {

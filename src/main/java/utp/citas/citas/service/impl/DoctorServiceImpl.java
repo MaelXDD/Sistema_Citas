@@ -1,5 +1,6 @@
 package utp.citas.citas.service.impl;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import utp.citas.citas.model.Cita;
@@ -12,6 +13,7 @@ import utp.citas.citas.repository.HorarioRepository;
 import utp.citas.citas.service.DoctorService;
 import utp.citas.citas.repository.CitaRepository;
 
+import java.text.Normalizer;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -24,15 +26,18 @@ public class DoctorServiceImpl implements DoctorService {
     private final EspecialidadRepository especialidadRepository;
     private final HorarioRepository horarioRepository;
     private final CitaRepository citaRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public DoctorServiceImpl(DoctorRepository doctorRepository,
                              EspecialidadRepository especialidadRepository,
                              HorarioRepository horarioRepository,
-                             CitaRepository citaRepository) {
+                             CitaRepository citaRepository,
+                             PasswordEncoder passwordEncoder) {
         this.doctorRepository = doctorRepository;
         this.especialidadRepository = especialidadRepository;
         this.horarioRepository = horarioRepository;
         this.citaRepository = citaRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -80,6 +85,11 @@ public class DoctorServiceImpl implements DoctorService {
                         "Especialidad no encontrada con id: " + doctor.getEspecialidad().getIdEspecialidad()));
         doctor.setEspecialidad(especialidad);
         doctor.setActivo(true);
+        // Contraseña inicial = DNI (con hash); en el primer ingreso se fuerza el cambio.
+        // Siempre se fija aquí: lo que mande el cliente en password/rol se descarta.
+        doctor.setPassword(passwordEncoder.encode(doctor.getDni()));
+        doctor.setRol("DOCTOR");
+        doctor.setDebeCambiarPassword(true);
         return doctorRepository.save(doctor);
     }
 
@@ -149,7 +159,24 @@ public class DoctorServiceImpl implements DoctorService {
     @Transactional(readOnly = true)
     public List<Horario> obtenerHorariosPorDia(Integer idDoctor, String diaSemana) {
         buscarPorId(idDoctor);
-        return horarioRepository.findByDoctor_IdDoctorAndDiaSemanaAndActivoTrue(idDoctor, diaSemana.toUpperCase());
+        return horarioRepository.findByDoctor_IdDoctorAndDiaSemanaAndActivoTrue(idDoctor, diaCanonico(diaSemana));
+    }
+
+    /** Días tal como los guarda la BD (el CHECK horarios_dia_semana_check exige estas formas). */
+    private static final List<String> DIAS = List.of(
+            "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
+
+    /** Acepta "lunes", "LUNES", "miercoles"... y devuelve el valor guardado en la BD. */
+    private static String diaCanonico(String dia) {
+        String clave = sinTildes(dia == null ? "" : dia.trim());
+        return DIAS.stream()
+                .filter(d -> sinTildes(d).equalsIgnoreCase(clave))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Día de la semana no válido: " + dia));
+    }
+
+    private static String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
     // Selección multiple

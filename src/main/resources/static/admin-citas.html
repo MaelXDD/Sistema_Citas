@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citas del día - Hospital de la Solidaridad</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon" type="image/png" href="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/Escudo_de_lima.png">
+    <link rel="stylesheet" href="/css/estilo.css">
+    <link rel="stylesheet" href="/css/paginas/admin-citas.css">
+</head>
+<body>
+
+<header class="encabezado-navegacion">
+    <div class="logotipo" id="logotipo-principal">
+        <img src="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/logomuni.png" alt="Logo Hospital">
+        <h1>Hospital de la Solidaridad</h1>
+    </div>
+
+    <nav class="menu-principal" id="menu-nav">
+        <a href="/index.html">Inicio</a>
+
+        <a href="/sobre_nosotros.html" class="nav-publico">Sobre nosotros</a>
+        <a href="/vision.html" class="nav-publico">Visión</a>
+        <a href="/mision.html" class="nav-publico">Misión</a>
+
+        <a href="/citas.html" class="nav-paciente">Sacar Cita</a>
+        <a href="/miscitas.html" class="nav-paciente">Mis Citas</a>
+
+        <a href="/especialidades.html" class="nav-admin oculto">Especialidades</a>
+        <a href="/doctores.html" class="nav-admin oculto">Doctores</a>
+        <a href="/horarios.html" class="nav-admin oculto">Horarios</a>
+        <a href="/admin-citas.html" class="nav-admin enlace-activo oculto">Citas del día</a>
+    </nav>
+
+    <div class="botones-acceso" id="zona-sesion">
+        <div id="caja-sesion-invitado" class="botones-acceso oculto">
+            <button type="button" class="boton-blanco" id="btn-abrir-login">Iniciar Sesión</button>
+        </div>
+        <div id="caja-sesion-usuario" class="sesion-usuario oculto">
+            <span class="texto-azul" id="nombre-usuario-sesion"></span>
+            <button type="button" class="boton-blanco" id="btn-cerrar-sesion">Cerrar sesión</button>
+        </div>
+    </div>
+</header>
+
+<main class="gestion contenido-pagina">
+    <div class="contenedor-seccion">
+        <div class="vista">
+
+            <!-- ============ Panel del día ============ -->
+            <section class="panel cabecera-gestion">
+                <div class="cabecera-textos">
+                    <span class="sobretitulo">Panel del día</span>
+                    <h2>Citas del día</h2>
+                    <p id="texto-fecha">—</p>
+                </div>
+                <div class="cabecera-acciones navegacion-dia">
+                    <button type="button" class="boton-suave" id="btn-dia-anterior" aria-label="Día anterior"><i class="bi bi-chevron-left"></i></button>
+                    <input type="date" id="filtro-fecha" aria-label="Fecha">
+                    <button type="button" class="boton-suave" id="btn-dia-siguiente" aria-label="Día siguiente"><i class="bi bi-chevron-right"></i></button>
+                    <button type="button" class="boton-suave boton-suave-oscuro" id="btn-hoy">Hoy</button>
+                </div>
+            </section>
+
+            <ul class="resumen" id="resumen-dia">
+                <li class="panel dato dato-destacado"><div><span class="dato-titulo">Total del día</span><strong id="cnt-total">—</strong></div><i class="bi bi-calendar-day"></i></li>
+                <li class="panel dato"><div><span class="dato-titulo">Pendientes</span><strong id="cnt-PENDIENTE">—</strong></div><i class="bi bi-hourglass-split"></i></li>
+                <li class="panel dato"><div><span class="dato-titulo">Confirmadas</span><strong id="cnt-CONFIRMADA">—</strong></div><i class="bi bi-check-circle"></i></li>
+                <li class="panel dato"><div><span class="dato-titulo">Completadas</span><strong id="cnt-COMPLETADA">—</strong></div><i class="bi bi-clipboard-check"></i></li>
+                <li class="panel dato"><div><span class="dato-titulo">Canceladas</span><strong id="cnt-CANCELADA">—</strong></div><i class="bi bi-x-circle"></i></li>
+            </ul>
+
+            <section class="panel filtros-dia" aria-label="Filtrar citas del día">
+                <label>Doctor
+                    <select id="filtro-doctor" class="selector-estandar"><option value="">Todos</option></select>
+                </label>
+                <label>Especialidad
+                    <select id="filtro-especialidad" class="selector-estandar"><option value="">Todas</option></select>
+                </label>
+                <label>Estado
+                    <select id="filtro-estado" class="selector-estandar">
+                        <option value="">Todos</option>
+                        <option value="PENDIENTE">Pendiente</option>
+                        <option value="CONFIRMADA">Confirmada</option>
+                        <option value="COMPLETADA">Completada</option>
+                        <option value="CANCELADA">Cancelada</option>
+                    </select>
+                </label>
+            </section>
+
+            <section class="panel tabla-panel">
+                <div class="tabla-responsiva">
+                    <table class="tabla-dia">
+                        <thead>
+                        <tr>
+                            <th>Hora</th><th>Paciente</th><th>Doctor</th><th>Especialidad</th>
+                            <th>Motivo</th><th>Estado</th><th>Monto</th><th>Pago</th><th>Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tbody-citas-dia">
+                        <tr><td colspan="9" class="celda-estado">Cargando citas...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ============ Validación de asegurados ============ -->
+            <section class="panel cabecera-gestion">
+                <div class="cabecera-textos">
+                    <span class="sobretitulo">Seguro de salud</span>
+                    <h2>Validación de asegurados</h2>
+                    <p>Solo el administrador valida quién es asegurado. Aplica a las citas nuevas; las ya creadas conservan su monto.</p>
+                </div>
+            </section>
+
+            <section class="panel filtros-dia">
+                <label class="campo-buscar">Buscar paciente
+                    <input type="search" id="buscar-paciente" class="selector-estandar" placeholder="DNI, nombre o apellido" maxlength="60" autocomplete="off">
+                </label>
+            </section>
+
+            <section class="panel tabla-panel">
+                <div class="tabla-responsiva">
+                    <table class="tabla-dia">
+                        <thead>
+                        <tr><th>Paciente</th><th>DNI</th><th>Asegurado</th><th>Tipo de seguro</th><th>N.º de seguro</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tbody-pacientes">
+                        <tr><td colspan="6" class="celda-estado">Cargando pacientes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</main>
+
+<footer class="pie-inferior">
+    <div class="contenedor-seccion">
+        <div class="contenedor-pie">
+            <div class="columna-footer">
+                <div class="pie-logo">
+                    <img src="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/logomuni.png" alt="Logo Hospital">
+                    <span>Hospital de la Solidaridad Vitarte</span>
+                </div>
+                <p>Donde tu salud y tu vida es lo más importante para nosotros.</p>
+            </div>
+
+            <div class="columna-footer">
+                <h4>Navegación</h4>
+                <ul>
+                    <li><a href="/index.html">Inicio</a></li>
+                    <li><a href="/index.html#especialidadesdest">Especialidades</a></li>
+                    <li><a href="/sobre_nosotros.html">Sobre Nosotros</a></li>
+                    <li><a href="/mision.html">Misión</a></li>
+                    <li><a href="/vision.html">Visión</a></li>
+                </ul>
+            </div>
+
+            <div class="columna-footer">
+                <h4>Ayuda</h4>
+                <div class="item-contacto">
+                    <i class="bi bi-clock"></i>
+                    <span>Horario de atención: Lunes a Sábado de 7:00 am a 7:00 pm.</span>
+                </div>
+                <div class="item-contacto">
+                    <i class="bi bi-question-circle"></i>
+                    <a href="/preguntas_frecuentes.html">Preguntas frecuentes</a>
+                </div>
+            </div>
+
+            <div class="columna-footer">
+                <h4>Contacto</h4>
+                <div class="item-contacto">
+                    <i class="bi bi-geo-alt"></i>
+                    <span>Av. Nicolás de Ayllón (Carretera Central) Km. 7.5, Vitarte - Lima</span>
+                </div>
+                <div class="item-contacto">
+                    <i class="bi bi-telephone"></i>
+                    <span><a href="tel:08004442222">0800-444-2222</a> · <a href="tel:015551234">(01) 555-1234</a></span>
+                </div>
+                <div class="item-contacto">
+                    <i class="bi bi-envelope"></i>
+                    <a href="mailto:contacto@hospital.pe">contacto@hospital.pe</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2026 Hospital de la Solidaridad Vitarte. Todos los derechos reservados.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- Modal: editar condición de asegurado -->
+<div id="modal-asegurado" class="capa-fondo-modal oculto">
+    <div class="cuadro-emergente">
+        <span class="cerrar-ventana" data-cerrar="modal-asegurado">&times;</span>
+        <h3>Condición de asegurado</h3>
+        <p id="asegurado-paciente" class="texto-atenuado"></p>
+        <form id="form-asegurado" class="formulario-estandar">
+            <label class="casilla">
+                <input type="checkbox" id="asegurado-check">
+                Es asegurado (consulta gratuita)
+            </label>
+            <input type="text" id="asegurado-tipo" list="tipos-seguro" placeholder="Tipo de seguro (SIS, EsSalud...)" maxlength="20">
+            <datalist id="tipos-seguro"><option value="SIS"><option value="EsSalud"></datalist>
+            <input type="text" id="asegurado-nro" placeholder="Número de seguro" maxlength="30">
+            <button type="submit" class="boton-accion-total" id="asegurado-guardar">Guardar</button>
+        </form>
+    </div>
+</div>
+
+<!-- Plantilla de fila de cita -->
+<template id="tpl-fila-cita">
+    <tr>
+        <td data-label="Hora" class="c-hora"></td>
+        <td data-label="Paciente"><strong class="c-paciente"></strong><br><small class="c-dni texto-atenuado"></small></td>
+        <td data-label="Doctor" class="c-doctor"></td>
+        <td data-label="Especialidad" class="c-esp"></td>
+        <td data-label="Motivo" class="c-motivo"></td>
+        <td data-label="Estado"><span class="estado-cita c-estado"></span></td>
+        <td data-label="Monto"><span class="c-monto"></span> <span class="badge-gratuita c-gratuita oculto">Gratuita</span></td>
+        <td data-label="Pago"><span class="estado-pago c-pago"></span></td>
+        <td data-label="Acciones"><div class="acciones-fila c-acciones"></div></td>
+    </tr>
+</template>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/js/comun/configuracion.js"></script>
+<script src="/js/comun/utilidades.js"></script>
+<script src="/js/comun/sesion.js"></script>
+<script src="/js/paginas/admin-citas.js"></script>
+</body>
+</html>
