@@ -31,6 +31,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Todo lo del bot exige un JWT válido.
                         .requestMatchers("/api/bot/**").authenticated()
+                        // Rutas nuevas del panel del día: solo el rol correcto.
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/doctor/**").hasRole("DOCTOR")
                         // El resto queda como estaba (ver nota en README: conviene cerrarlo en una 2.ª fase).
                         .anyRequest().permitAll()
                 )

@@ -82,6 +82,13 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "El valor del parámetro '" + ex.getName() + "' no es válido.");
     }
 
+    // 403 → El usuario autenticado no tiene permiso (p. ej. un doctor sobre una cita ajena).
+    // Sin este handler el catch-all de abajo lo convertiría en un 500.
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccesoDenegado(org.springframework.security.access.AccessDeniedException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     // 500 → Error inesperado (el detalle técnico queda solo en el log del servidor)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneral(Exception ex) {
