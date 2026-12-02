@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis citas del día - Hospital de la Solidaridad</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="icon" type="image/png" href="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/Escudo_de_lima.png">
+    <link rel="stylesheet" href="/css/estilo.css">
+    <link rel="stylesheet" href="/css/paginas/doctor-citas.css">
+</head>
+<body>
+
+<header class="encabezado-navegacion">
+    <div class="logotipo" id="logotipo-principal">
+        <img src="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/logomuni.png" alt="Logo Hospital">
+        <h1>Hospital de la Solidaridad</h1>
+    </div>
+
+    <nav class="menu-principal" id="menu-nav">
+        <a href="/index.html">Inicio</a>
+        <a href="/doctor-citas.html" class="nav-doctor enlace-activo">Mis citas del día</a>
+    </nav>
+
+    <div class="botones-acceso" id="zona-sesion">
+        <div id="caja-sesion-invitado" class="botones-acceso oculto"></div>
+        <div id="caja-sesion-usuario" class="sesion-usuario oculto">
+            <span class="texto-azul" id="nombre-usuario-sesion"></span>
+            <button type="button" class="boton-blanco" id="btn-cerrar-sesion">Cerrar sesión</button>
+        </div>
+    </div>
+</header>
+
+<main class="gestion contenido-pagina">
+    <div class="contenedor-seccion">
+        <div class="vista">
+
+            <!-- ============ Ingreso del doctor ============ -->
+            <section class="panel panel-acceso oculto" id="panel-login">
+                <span class="sobretitulo">Personal médico</span>
+                <h2>Ingreso de doctores</h2>
+                <p class="texto-atenuado" id="aviso-otra-sesion"></p>
+                <form id="form-login-doctor" class="formulario-estandar">
+                    <input type="email" id="login-correo" placeholder="Correo" maxlength="150" autocomplete="username" required>
+                    <input type="password" id="login-password" placeholder="Contraseña" maxlength="50" autocomplete="current-password" required>
+                    <button type="submit" class="boton-accion-total" id="btn-login">Ingresar</button>
+                </form>
+            </section>
+
+            <!-- ============ Cambio obligatorio de contraseña ============ -->
+            <section class="panel panel-acceso oculto" id="panel-cambio">
+                <span class="sobretitulo">Primer ingreso</span>
+                <h2>Cambia tu contraseña</h2>
+                <p class="texto-atenuado">Tu contraseña inicial es tu DNI. Elige una nueva para continuar.</p>
+                <form id="form-cambio" class="formulario-estandar">
+                    <input type="password" id="cambio-actual" placeholder="Contraseña actual (tu DNI)" maxlength="50" autocomplete="current-password" required>
+                    <input type="password" id="cambio-nueva" placeholder="Nueva contraseña" maxlength="50" autocomplete="new-password" required>
+                    <input type="password" id="cambio-repetir" placeholder="Repite la nueva contraseña" maxlength="50" autocomplete="new-password" required>
+                    <ul class="requisitos-password" id="requisitos-cambio">
+                        <li data-req="longitud">Mínimo 8 caracteres</li>
+                        <li data-req="mayuscula">Una letra mayúscula</li>
+                        <li data-req="minuscula">Una letra minúscula</li>
+                        <li data-req="numero">Un número</li>
+                        <li data-req="simbolo">Un símbolo (!@#$%...)</li>
+                    </ul>
+                    <button type="submit" class="boton-accion-total" id="btn-cambio">Guardar contraseña</button>
+                </form>
+            </section>
+
+            <!-- ============ Agenda del día ============ -->
+            <div class="vista oculto" id="vista-agenda">
+
+                <section class="panel cabecera-gestion">
+                    <div class="cabecera-textos">
+                        <span class="sobretitulo">Agenda</span>
+                        <h2>Mis citas del día</h2>
+                        <p id="texto-fecha">—</p>
+                    </div>
+                    <div class="cabecera-acciones navegacion-dia">
+                        <button type="button" class="boton-suave" id="btn-dia-anterior" aria-label="Día anterior"><i class="bi bi-chevron-left"></i></button>
+                        <input type="date" id="filtro-fecha" aria-label="Fecha">
+                        <button type="button" class="boton-suave" id="btn-dia-siguiente" aria-label="Día siguiente"><i class="bi bi-chevron-right"></i></button>
+                        <button type="button" class="boton-suave boton-suave-oscuro" id="btn-hoy">Hoy</button>
+                    </div>
+                </section>
+
+                <ul class="resumen">
+                    <li class="panel dato dato-destacado"><div><span class="dato-titulo">Total del día</span><strong id="res-total">—</strong></div><i class="bi bi-calendar-day"></i></li>
+                    <li class="panel dato"><div><span class="dato-titulo">Atendidas</span><strong id="res-atendidas">—</strong></div><i class="bi bi-clipboard-check"></i></li>
+                    <li class="panel dato"><div><span class="dato-titulo">Por atender</span><strong id="res-pendientes">—</strong></div><i class="bi bi-hourglass-split"></i></li>
+                </ul>
+
+                <ul class="lista-citas-doctor" id="lista-citas">
+                    <li class="panel mensaje-lista">Cargando citas...</li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<footer class="pie-inferior">
+    <div class="contenedor-seccion">
+        <div class="contenedor-pie">
+            <div class="columna-footer">
+                <div class="pie-logo">
+                    <img src="https://hynuxxkgxzjjcpkowfhz.supabase.co/storage/v1/object/public/recursos/logomuni.png" alt="Logo Hospital">
+                    <span>Hospital de la Solidaridad Vitarte</span>
+                </div>
+                <p>Donde tu salud y tu vida es lo más importante para nosotros.</p>
+            </div>
+
+            <div class="columna-footer">
+                <h4>Navegación</h4>
+                <ul>
+                    <li><a href="/index.html">Inicio</a></li>
+                    <li><a href="/index.html#especialidadesdest">Especialidades</a></li>
+                    <li><a href="/sobre_nosotros.html">Sobre Nosotros</a></li>
+                    <li><a href="/mision.html">Misión</a></li>
+                    <li><a href="/vision.html">Visión</a></li>
+                </ul>
+            </div>
+
+            <div class="columna-footer">
+                <h4>Ayuda</h4>
+                <div class="item-contacto">
+                    <i class="bi bi-clock"></i>
+                    <span>Horario de atención: Lunes a Sábado de 7:00 am a 7:00 pm.</span>
+                </div>
+                <div class="item-contacto">
+                    <i class="bi bi-question-circle"></i>
+                    <a href="/preguntas_frecuentes.html">Preguntas frecuentes</a>
+                </div>
+            </div>
+
+            <div class="columna-footer">
+                <h4>Contacto</h4>
+                <div class="item-contacto">
+                    <i class="bi bi-geo-alt"></i>
+                    <span>Av. Nicolás de Ayllón (Carretera Central) Km. 7.5, Vitarte - Lima</span>
+                </div>
+                <div class="item-contacto">
+                    <i class="bi bi-telephone"></i>
+                    <span><a href="tel:08004442222">0800-444-2222</a> · <a href="tel:015551234">(01) 555-1234</a></span>
+                </div>
+                <div class="item-contacto">
+                    <i class="bi bi-envelope"></i>
+                    <a href="mailto:contacto@hospital.pe">contacto@hospital.pe</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2026 Hospital de la Solidaridad Vitarte. Todos los derechos reservados.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- Plantilla de tarjeta de cita -->
+<template id="tpl-cita-doctor">
+    <li class="panel tarjeta-cita">
+        <div class="tarjeta-hora"><i class="bi bi-clock"></i> <strong class="t-hora"></strong></div>
+        <div class="tarjeta-cuerpo">
+            <div class="tarjeta-titulo">
+                <strong class="t-paciente"></strong>
+                <span class="marca-asegurado t-asegurado oculto">Asegurado</span>
+                <span class="estado-cita t-estado"></span>
+            </div>
+            <span class="tarjeta-dato"><i class="bi bi-person-vcard"></i> <span class="t-datos"></span></span>
+            <span class="tarjeta-dato"><i class="bi bi-chat-left-text"></i> <span class="t-motivo"></span></span>
+        </div>
+        <div class="tarjeta-acciones">
+            <button type="button" class="boton-accion-total t-completar oculto">
+                <i class="bi bi-clipboard-check"></i> Marcar como completada
+            </button>
+        </div>
+    </li>
+</template>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/js/comun/configuracion.js"></script>
+<script src="/js/comun/utilidades.js"></script>
+<script src="/js/comun/sesion.js"></script>
+<script src="/js/paginas/doctor-citas.js"></script>
+</body>
+</html>

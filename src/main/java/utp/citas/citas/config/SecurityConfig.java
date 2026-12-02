@@ -2,6 +2,7 @@ package utp.citas.citas.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -29,11 +30,14 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                        // Todo lo del bot exige un JWT válido.
-                        .requestMatchers("/api/bot/**").authenticated()
+                        // El bot solo es para pacientes: el id de un doctor podría coincidir con el de un paciente.
+                        .requestMatchers("/api/bot/**").hasRole("PACIENTE")
                         // Rutas nuevas del panel del día: solo el rol correcto.
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/doctor/**").hasRole("DOCTOR")
+                        // Pagos: solo el admin cambia el estado o lista por estado.
+                        .requestMatchers(HttpMethod.PATCH, "/api/pagos/*/estado").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/pagos/estado/**").hasRole("ADMIN")
                         // El resto queda como estaba (ver nota en README: conviene cerrarlo en una 2.ª fase).
                         .anyRequest().permitAll()
                 )

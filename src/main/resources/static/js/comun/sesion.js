@@ -34,6 +34,35 @@ function asegurarEnlaceCitasDelDia() {
 }
 
 /**
+ * Agrega al menú del doctor el enlace "Mis citas del día" (así no hay que editarlo en cada página).
+ */
+function asegurarEnlaceAgendaDoctor() {
+    document.querySelectorAll('.menu-principal').forEach(menu => {
+        if (menu.querySelector('a[href="/doctor-citas.html"]')) return;
+        const enlace = document.createElement('a');
+        enlace.href = '/doctor-citas.html';
+        enlace.className = 'nav-doctor';
+        enlace.textContent = 'Mis citas del día';
+        menu.appendChild(enlace);
+    });
+}
+
+/**
+ * Agrega al modal de login de pacientes un acceso al ingreso de doctores (que tiene su propia página).
+ */
+function asegurarEnlaceAccesoDoctor() {
+    const formulario = document.getElementById('loginForm');
+    if (!formulario || formulario.parentElement.querySelector('.enlace-acceso-doctor')) return;
+    const parrafo = document.createElement('p');
+    parrafo.className = 'enlace-acceso-doctor';
+    const enlace = document.createElement('a');
+    enlace.href = '/doctor-citas.html';
+    enlace.textContent = '¿Eres doctor? Ingresa aquí';
+    parrafo.appendChild(enlace);
+    formulario.insertAdjacentElement('afterend', parrafo);
+}
+
+/**
  * Controla la visibilidad del menú de navegación y del panel de usuario según el rol.
  */
 function renderizarHeaderSesion() {
@@ -47,6 +76,7 @@ function renderizarHeaderSesion() {
     const enlacesPublicos  = document.querySelectorAll('.nav-publico');
     const enlacesPacientes = document.querySelectorAll('.nav-paciente');
     const enlacesAdmin     = document.querySelectorAll('.nav-admin');
+    const ocultarDoctor    = () => document.querySelectorAll('.nav-doctor').forEach(el => el.classList.add('oculto'));
 
     if (paciente) {
         cajaInvitado?.classList.add('oculto');
@@ -58,10 +88,18 @@ function renderizarHeaderSesion() {
             enlacesPublicos.forEach(el => el.classList.add('oculto'));
             enlacesPacientes.forEach(el => el.classList.add('oculto'));
             enlacesAdmin.forEach(el => el.classList.remove('oculto'));
+            ocultarDoctor();
+        } else if (paciente.rol === 'DOCTOR') {
+            asegurarEnlaceAgendaDoctor();
+            enlacesPublicos.forEach(el => el.classList.add('oculto'));
+            enlacesPacientes.forEach(el => el.classList.add('oculto'));
+            enlacesAdmin.forEach(el => el.classList.add('oculto'));
+            document.querySelectorAll('.nav-doctor').forEach(el => el.classList.remove('oculto'));
         } else {
             enlacesPublicos.forEach(el => el.classList.remove('oculto'));
             enlacesPacientes.forEach(el => el.classList.remove('oculto'));
             enlacesAdmin.forEach(el => el.classList.add('oculto'));
+            ocultarDoctor();
         }
     } else {
         cajaUsuario?.classList.add('oculto');
@@ -69,6 +107,7 @@ function renderizarHeaderSesion() {
         enlacesPublicos.forEach(el => el.classList.remove('oculto'));
         enlacesPacientes.forEach(el => el.classList.add('oculto'));
         enlacesAdmin.forEach(el => el.classList.add('oculto'));
+        ocultarDoctor();
     }
 }
 
@@ -152,6 +191,8 @@ function configurarFechaNacimiento(formulario) {
  * Inicializa escuchadores de login, registro y cierre de modales.
  */
 function inicializarAutenticacion() {
+    asegurarEnlaceAccesoDoctor();
+
     // Abrir modales
     document.getElementById('btn-abrir-login')?.addEventListener('click', () => {
         toggleModal('modal-login');

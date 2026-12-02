@@ -1752,3 +1752,20 @@ body {
     padding: 10px 20px;
     border-radius: 10px;
 }
+
+/* Enlace al ingreso de doctores dentro del modal de login */
+.enlace-acceso-doctor {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.enlace-acceso-doctor a {
+    color: var(--azul-institucional);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace-acceso-doctor a:hover {
+    text-decoration: underline;
+}

@@ -1,0 +1,122 @@
+/* Vista del doctor: diseñada primero para celular y tablet (se usa entre consultas) */
+
+.panel-acceso {
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.panel-acceso h2 { margin: 0; }
+
+.navegacion-dia {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.navegacion-dia input[type="date"] {
+    padding: 11px 12px;
+    border: 1.5px solid var(--celeste-borde);
+    border-radius: 10px;
+    font: inherit;
+    color: var(--texto-oscuro);
+}
+
+.navegacion-dia .boton-suave { min-height: 44px; min-width: 44px; }
+
+#texto-fecha { text-transform: capitalize; }
+
+/* ---------- Lista de tarjetas (una columna en celular) ---------- */
+.lista-citas-doctor {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 0;
+}
+
+.tarjeta-cita {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+}
+
+.tarjeta-hora {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.2rem;
+    color: var(--azul-institucional);
+}
+
+.tarjeta-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tarjeta-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.05rem;
+}
+
+.tarjeta-dato {
+    display: flex;
+    gap: 8px;
+    color: var(--texto-suave);
+}
+
+.tarjeta-acciones .boton-accion-total {
+    width: 100%;
+    min-height: 48px; /* se usa con una mano */
+}
+
+/* ---------- Estados y marca de asegurado ---------- */
+.estado-cita {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.estado-cita.pendiente  { background-color: var(--aviso-suave);   color: var(--aviso-oscuro); }
+.estado-cita.confirmada { background-color: var(--exito-suave);   color: var(--exito-oscuro); }
+.estado-cita.completada { background-color: var(--celeste-claro); color: var(--azul-noche); }
+.estado-cita.cancelada  { background-color: var(--peligro-suave); color: var(--peligro-oscuro); }
+
+.marca-asegurado {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    background-color: var(--celeste-hospital);
+    color: var(--azul-noche);
+}
+
+/* ---------- Requisitos de la contraseña ---------- */
+.requisitos-password { list-style: none; padding: 0; font-size: 0.85rem; color: var(--texto-suave); }
+.requisitos-password li::before { content: "○ "; }
+.requisitos-password li.cumple { color: var(--exito-oscuro); }
+.requisitos-password li.cumple::before { content: "● "; }
+
+/* ---------- Tablet y laptop ---------- */
+@media (min-width: 700px) {
+    .lista-citas-doctor { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 1100px) {
+    .lista-citas-doctor { grid-template-columns: repeat(3, 1fr); }
+    .tarjeta-acciones .boton-accion-total { width: auto; }
+}

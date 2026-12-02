@@ -1,5 +1,6 @@
 package utp.citas.citas.service.impl;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import utp.citas.citas.model.Cita;
@@ -24,15 +25,18 @@ public class DoctorServiceImpl implements DoctorService {
     private final EspecialidadRepository especialidadRepository;
     private final HorarioRepository horarioRepository;
     private final CitaRepository citaRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public DoctorServiceImpl(DoctorRepository doctorRepository,
                              EspecialidadRepository especialidadRepository,
                              HorarioRepository horarioRepository,
-                             CitaRepository citaRepository) {
+                             CitaRepository citaRepository,
+                             PasswordEncoder passwordEncoder) {
         this.doctorRepository = doctorRepository;
         this.especialidadRepository = especialidadRepository;
         this.horarioRepository = horarioRepository;
         this.citaRepository = citaRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -80,6 +84,11 @@ public class DoctorServiceImpl implements DoctorService {
                         "Especialidad no encontrada con id: " + doctor.getEspecialidad().getIdEspecialidad()));
         doctor.setEspecialidad(especialidad);
         doctor.setActivo(true);
+        // Contraseña inicial = DNI (con hash); en el primer ingreso se fuerza el cambio.
+        // Siempre se fija aquí: lo que mande el cliente en password/rol se descarta.
+        doctor.setPassword(passwordEncoder.encode(doctor.getDni()));
+        doctor.setRol("DOCTOR");
+        doctor.setDebeCambiarPassword(true);
         return doctorRepository.save(doctor);
     }
 

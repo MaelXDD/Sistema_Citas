@@ -4,6 +4,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,5 +38,15 @@ public class DoctorCitaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @AuthenticationPrincipal UsuarioAutenticado doctor) {
         return ResponseEntity.ok(citaDiaService.listarDelDia(fecha, doctor.id(), null));
+    }
+
+    /**
+     * Marca como COMPLETADA una cita del doctor del token. Debe estar CONFIRMADA y no ser futura;
+     * guarda fecha_atencion. Cita ajena: 403. Transición inválida o cita futura: 409.
+     */
+    @PatchMapping("/{id}/completar")
+    public ResponseEntity<CitaDiaDTO> completar(@PathVariable Integer id,
+                                                @AuthenticationPrincipal UsuarioAutenticado doctor) {
+        return ResponseEntity.ok(citaDiaService.cambiarEstado(id, "COMPLETADA", doctor));
     }
 }
