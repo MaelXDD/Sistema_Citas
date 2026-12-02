@@ -4,16 +4,17 @@ import net.sf.jasperreports.engine.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
+import java.net.URLConnection;
 import java.sql.Connection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ReporteService {
@@ -25,6 +26,7 @@ public class ReporteService {
 
     private final DataSource dataSource;
     private volatile byte[] logoCache;
+    private final Map<String, JasperReport> reportesCompilados = new ConcurrentHashMap<>();
 
     public ReporteService(DataSource dataSource) {
         this.dataSource = dataSource;
@@ -32,20 +34,36 @@ public class ReporteService {
 
     // ---------- helpers ----------
 
+    /** Compila el .jrxml una sola vez y lo reutiliza (compilar en cada petición es lento en Render). */
     private JasperReport compilar(String rutaJrxml) throws Exception {
+        JasperReport cacheado = reportesCompilados.get(rutaJrxml);
+        if (cacheado != null) {
+            return cacheado;
+        }
         try (InputStream in = new ClassPathResource(rutaJrxml).getInputStream()) {
-            return JasperCompileManager.compileReport(in);
+            JasperReport compilado = JasperCompileManager.compileReport(in);
+            reportesCompilados.put(rutaJrxml, compilado);
+            return compilado;
         }
     }
 
-    private InputStream cargarLogo() throws IOException {
-        if (logoCache == null) {
-            try (InputStream in = new UrlResource(LOGO_URL).getInputStream()) {
-                logoCache = in.readAllBytes();
-                log.info("Logo descargado y cacheado ({} bytes)", logoCache.length);
+    /** Descarga el logo con timeout; si falla, devuelve null y el reporte sale sin logo en vez de dar error 500. */
+    private InputStream cargarLogo() {
+        try {
+            if (logoCache == null) {
+                URLConnection conexion = new URL(LOGO_URL).openConnection();
+                conexion.setConnectTimeout(5000);
+                conexion.setReadTimeout(5000);
+                try (InputStream in = conexion.getInputStream()) {
+                    logoCache = in.readAllBytes();
+                    log.info("Logo descargado y cacheado ({} bytes)", logoCache.length);
+                }
             }
+            return new ByteArrayInputStream(logoCache);
+        } catch (Exception e) {
+            log.warn("No se pudo descargar el logo, el reporte se genera sin logo: {}", e.toString());
+            return null;
         }
-        return new ByteArrayInputStream(logoCache);
     }
 
     private byte[] generar(String rutaJrxml, Map<String, Object> params) throws Exception {
