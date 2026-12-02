@@ -27,7 +27,6 @@ function configurarNavegacionVistas() {
         document.getElementById('tituloFormulario').textContent      = "Registrar Especialidad";
         document.getElementById('descripcionFormulario').textContent = "Ingrese los datos requeridos para registrar la especialidad en el sistema.";
         document.getElementById('inputIdEspecialidad').value         = "";
-        document.getElementById('inputIdPrecio').value               = "";
         form?.reset();
 
         vistaTabla.classList.add('oculto');
@@ -295,11 +294,12 @@ function configurarContadorDescripcion() {
 /**
  * Prepara el formulario para editar datos de especialidad y precio.
  * @param {Object} esp - Objeto de la especialidad.
- * @param {Object|null} precio - Objeto de la tabla precios si existe.
+ * @param {{monto: number}|null} precio - Tarifa (columna monto de especialidades), si tiene.
  */
 function prepararEdicionEspecialidad(esp, precio) {
     document.getElementById('inputIdEspecialidad').value = esp.idEspecialidad;
-    document.getElementById('inputIdPrecio').value       = precio ? precio.idPrecio : '';
+    // Sin esto el campo quedaba vacío y al guardar se borraba la tarifa (monto = null).
+    document.getElementById('inputPrecio').value         = precio ? precio.monto : '';
     document.getElementById('inputNombre').value         = esp.nombre;
     document.getElementById('inputDescripcion').value    = esp.descripcion || '';
     actualizarContadorDescripcion();

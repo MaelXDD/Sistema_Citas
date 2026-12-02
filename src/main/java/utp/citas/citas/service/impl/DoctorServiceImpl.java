@@ -13,6 +13,7 @@ import utp.citas.citas.repository.HorarioRepository;
 import utp.citas.citas.service.DoctorService;
 import utp.citas.citas.repository.CitaRepository;
 
+import java.text.Normalizer;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -158,7 +159,24 @@ public class DoctorServiceImpl implements DoctorService {
     @Transactional(readOnly = true)
     public List<Horario> obtenerHorariosPorDia(Integer idDoctor, String diaSemana) {
         buscarPorId(idDoctor);
-        return horarioRepository.findByDoctor_IdDoctorAndDiaSemanaAndActivoTrue(idDoctor, diaSemana.toUpperCase());
+        return horarioRepository.findByDoctor_IdDoctorAndDiaSemanaAndActivoTrue(idDoctor, diaCanonico(diaSemana));
+    }
+
+    /** Días tal como los guarda la BD (el CHECK horarios_dia_semana_check exige estas formas). */
+    private static final List<String> DIAS = List.of(
+            "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
+
+    /** Acepta "lunes", "LUNES", "miercoles"... y devuelve el valor guardado en la BD. */
+    private static String diaCanonico(String dia) {
+        String clave = sinTildes(dia == null ? "" : dia.trim());
+        return DIAS.stream()
+                .filter(d -> sinTildes(d).equalsIgnoreCase(clave))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Día de la semana no válido: " + dia));
+    }
+
+    private static String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
     // Selección multiple
