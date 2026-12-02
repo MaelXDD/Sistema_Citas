@@ -10,6 +10,9 @@ let estadoReserva = {
 // Los horarios se piden una sola vez y se usan en los pasos 2 y 3
 let horariosActivos = null;
 
+// Igual para los doctores activos: se usan en el paso 1 (conteo) y en el paso 2 (lista)
+let doctoresActivos = null;
+
 document.addEventListener('DOMContentLoaded', () => {
     const paciente = obtenerPacienteSesion();
     if (!paciente) {
@@ -74,21 +77,32 @@ async function consultarHorariosActivos() {
 }
 
 /**
+ * Pide los doctores activos una sola vez (antes se pedían en el paso 1 y otra vez en el paso 2).
+ */
+async function consultarDoctoresActivos() {
+    if (!doctoresActivos) {
+        const respuesta = await fetch(`${CONFIG.API_URL}/doctores/activos`);
+        if (!respuesta.ok) throw new Error();
+        doctoresActivos = await respuesta.json();
+    }
+    return doctoresActivos;
+}
+
+/**
  * Cuenta los doctores activos con horario de cada especialidad.
  * @returns {Promise<Map|null>} Mapa idEspecialidad -> cantidad, o null si no se pudo consultar.
  */
 async function contarDoctoresPorEspecialidad() {
     try {
-        const [respuesta, horarios] = await Promise.all([
-            fetch(`${CONFIG.API_URL}/doctores/activos`),
+        const [doctores, horarios] = await Promise.all([
+            consultarDoctoresActivos(),
             consultarHorariosActivos().catch(() => null)
         ]);
-        if (!respuesta.ok) return null;
 
         const conHorario = horarios && new Set(horarios.map(h => h.doctor.idDoctor));
         const cantidades = new Map();
 
-        (await respuesta.json()).forEach((doc) => {
+        doctores.forEach((doc) => {
             if (!doc.especialidad || (conHorario && !conHorario.has(doc.idDoctor))) return;
             const id = doc.especialidad.idEspecialidad;
             cantidades.set(id, (cantidades.get(id) ?? 0) + 1);
@@ -187,13 +201,10 @@ async function cargarPasoDoctores(idEspecialidad) {
     mostrarMensajeLista(lista, 'Buscando médicos disponibles...');
 
     try {
-        const [respuesta, horarios] = await Promise.all([
-            fetch(`${CONFIG.API_URL}/doctores/activos`),
+        const [todos, horarios] = await Promise.all([
+            consultarDoctoresActivos(),
             consultarHorariosActivos().catch(() => [])
         ]);
-        if (!respuesta.ok) throw new Error();
-
-        const todos = await respuesta.json();
         const doctores = todos.filter(d => d.especialidad && d.especialidad.idEspecialidad === idEspecialidad);
 
         if (doctores.length === 0) {

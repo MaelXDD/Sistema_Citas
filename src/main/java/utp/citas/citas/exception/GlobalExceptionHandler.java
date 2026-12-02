@@ -92,12 +92,39 @@ public class GlobalExceptionHandler {
     // 500 → Error inesperado (el detalle técnico queda solo en el log del servidor)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneral(Exception ex) {
+        // El navegador cerró la conexión (recarga, cambio de página, pestaña cerrada) mientras se
+        // escribía la respuesta. No es un fallo del servidor y ya no hay a quién responder.
+        if (esDesconexionDelCliente(ex)) {
+            log.debug("Cliente cerró la conexión antes de recibir la respuesta: {}", ex.getMessage());
+            return null;
+        }
         log.error("Error inesperado", ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Ocurrió un error inesperado. Inténtalo de nuevo más tarde.");
     }
 
     // ─── Helper ──────────────────────────────────────────────────────────────
+
+    /** true si en la cadena de causas hay una desconexión del cliente (broken pipe / conexión anulada). */
+    private boolean esDesconexionDelCliente(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            String nombre = t.getClass().getSimpleName();
+            if (nombre.equals("ClientAbortException")
+                    || nombre.equals("AsyncRequestNotUsableException")) {
+                return true;
+            }
+            // Respaldo: el mensaje de Tomcat/SO cuando el navegador corta la conexión (Windows y Linux).
+            String msg = t.getMessage();
+            if (msg != null && (msg.contains("Se ha anulado una conexión")
+                    || msg.contains("Broken pipe")
+                    || msg.contains("Connection reset")
+                    || msg.contains("ServletOutputStream failed to write"))) {
+                return true;
+            }
+            if (t.getCause() == t) break;
+        }
+        return false;
+    }
 
     private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String mensaje) {
         Map<String, Object> body = new HashMap<>();
