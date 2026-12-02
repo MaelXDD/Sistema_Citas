@@ -57,6 +57,9 @@ public class Paciente {
     @Column(name = "activo")
     private Boolean activo = true;
 
+    // El rol lo fija el servidor: READ_ONLY evita que alguien se registre enviando "rol": "ADMIN".
+    // Los administradores se crean directamente en la base de datos.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Column(name = "rol", nullable = false, length = 20)
     private String rol = "PACIENTE";
 
