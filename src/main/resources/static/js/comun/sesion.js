@@ -20,6 +20,20 @@ function cerrarSesion() {
 }
 
 /**
+ * Agrega al menú de admin el enlace "Citas del día" (así no hay que editarlo en cada página).
+ */
+function asegurarEnlaceCitasDelDia() {
+    document.querySelectorAll('.menu-principal').forEach(menu => {
+        if (menu.querySelector('a[href="/admin-citas.html"]')) return;
+        const enlace = document.createElement('a');
+        enlace.href = '/admin-citas.html';
+        enlace.className = 'nav-admin';
+        enlace.textContent = 'Citas del día';
+        menu.appendChild(enlace);
+    });
+}
+
+/**
  * Controla la visibilidad del menú de navegación y del panel de usuario según el rol.
  */
 function renderizarHeaderSesion() {
@@ -40,6 +54,7 @@ function renderizarHeaderSesion() {
         if (spanNombre) spanNombre.textContent = `Hola, ${paciente.nombres}`;
 
         if (paciente.rol === 'ADMIN') {
+            asegurarEnlaceCitasDelDia();
             enlacesPublicos.forEach(el => el.classList.add('oculto'));
             enlacesPacientes.forEach(el => el.classList.add('oculto'));
             enlacesAdmin.forEach(el => el.classList.remove('oculto'));
