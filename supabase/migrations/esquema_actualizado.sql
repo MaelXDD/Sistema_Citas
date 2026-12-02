@@ -74,7 +74,8 @@ CREATE TABLE IF NOT EXISTS "bot"."messages" (
     "conversation_id" "uuid",
     "role" "text" NOT NULL,
     "content" "text",
-    "created_at" timestamp with time zone DEFAULT "now"()
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "ui" "jsonb"
 );
 
 
@@ -192,6 +193,8 @@ CREATE TABLE IF NOT EXISTS "public"."citas" (
     "motivo" "text",
     "estado" character varying(20) DEFAULT 'PENDIENTE'::character varying NOT NULL,
     "created_at" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "monto" numeric(10,2) DEFAULT 0 NOT NULL,
+    "fecha_atencion" timestamp without time zone,
     CONSTRAINT "citas_estado_check" CHECK ((("estado")::"text" = ANY ((ARRAY['PENDIENTE'::character varying, 'CONFIRMADA'::character varying, 'CANCELADA'::character varying, 'COMPLETADA'::character varying])::"text"[])))
 );
 
@@ -224,6 +227,10 @@ CREATE TABLE IF NOT EXISTS "public"."doctores" (
     "telefono" character varying(15),
     "id_especialidad" integer NOT NULL,
     "activo" boolean DEFAULT true NOT NULL,
+    "foto_url" "text",
+    "password" character varying(255) NOT NULL,
+    "rol" character varying(20) DEFAULT 'DOCTOR'::character varying NOT NULL,
+    "debe_cambiar_password" boolean DEFAULT true NOT NULL,
     CONSTRAINT "doctores_dni_formato_check" CHECK ((("dni")::"text" ~ '^[0-9]{8}$'::"text"))
 );
 
@@ -251,7 +258,8 @@ CREATE TABLE IF NOT EXISTS "public"."especialidades" (
     "id_especialidad" integer NOT NULL,
     "nombre" character varying(100) NOT NULL,
     "descripcion" "text",
-    "activo" boolean DEFAULT true NOT NULL
+    "activo" boolean DEFAULT true NOT NULL,
+    "monto" numeric(10,2)
 );
 
 
@@ -317,6 +325,9 @@ CREATE TABLE IF NOT EXISTS "public"."pacientes" (
     "activo" boolean DEFAULT true NOT NULL,
     "contraseña" character varying(255) NOT NULL,
     "rol" character varying(20) DEFAULT 'PACIENTE'::character varying NOT NULL,
+    "asegurado" boolean DEFAULT false NOT NULL,
+    "tipo_seguro" character varying(20),
+    "nro_seguro" character varying(30),
     CONSTRAINT "pacientes_dni_formato_check" CHECK ((("dni")::"text" ~ '^[0-9]{8,15}$'::"text")),
     CONSTRAINT "pacientes_rol_check" CHECK ((("rol")::"text" = ANY ((ARRAY['PACIENTE'::character varying, 'ADMIN'::character varying])::"text"[])))
 );
@@ -349,8 +360,9 @@ CREATE TABLE IF NOT EXISTS "public"."pagos" (
     "estado_pago" character varying(20) DEFAULT 'PENDIENTE'::character varying NOT NULL,
     "fecha_pago" timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     "referencia" character varying(100),
+    "comprobante_path" "text",
     CONSTRAINT "pagos_estado_pago_check" CHECK ((("estado_pago")::"text" = ANY ((ARRAY['PENDIENTE'::character varying, 'COMPLETADO'::character varying, 'RECHAZADO'::character varying])::"text"[]))),
-    CONSTRAINT "pagos_metodo_pago_check" CHECK ((("metodo_pago")::"text" = ANY ((ARRAY['YAPE'::character varying, 'TARJETA'::character varying, 'EFECTIVO'::character varying])::"text"[]))),
+    CONSTRAINT "pagos_metodo_pago_check" CHECK ((("metodo_pago")::"text" = ANY (ARRAY['YAPE'::"text", 'TARJETA'::"text", 'EFECTIVO'::"text", 'PLIN'::"text"]))),
     CONSTRAINT "pagos_monto_positivo_check" CHECK (("monto" > (0)::numeric))
 );
 
@@ -371,35 +383,6 @@ ALTER SEQUENCE "public"."pagos_id_pago_seq" OWNER TO "postgres";
 
 
 ALTER SEQUENCE "public"."pagos_id_pago_seq" OWNED BY "public"."pagos"."id_pago";
-
-
-
-CREATE TABLE IF NOT EXISTS "public"."precios" (
-    "id_precio" integer NOT NULL,
-    "id_especialidad" integer NOT NULL,
-    "descripcion" character varying(200) NOT NULL,
-    "monto" numeric(10,2) NOT NULL,
-    "activo" boolean DEFAULT true NOT NULL,
-    CONSTRAINT "precios_monto_positivo_check" CHECK (("monto" > (0)::numeric))
-);
-
-
-ALTER TABLE "public"."precios" OWNER TO "postgres";
-
-
-CREATE SEQUENCE IF NOT EXISTS "public"."precios_id_precio_seq"
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE "public"."precios_id_precio_seq" OWNER TO "postgres";
-
-
-ALTER SEQUENCE "public"."precios_id_precio_seq" OWNED BY "public"."precios"."id_precio";
 
 
 
@@ -436,10 +419,6 @@ ALTER TABLE ONLY "public"."pacientes" ALTER COLUMN "id_paciente" SET DEFAULT "ne
 
 
 ALTER TABLE ONLY "public"."pagos" ALTER COLUMN "id_pago" SET DEFAULT "nextval"('"public"."pagos_id_pago_seq"'::"regclass");
-
-
-
-ALTER TABLE ONLY "public"."precios" ALTER COLUMN "id_precio" SET DEFAULT "nextval"('"public"."precios_id_precio_seq"'::"regclass");
 
 
 
@@ -538,8 +517,15 @@ ALTER TABLE ONLY "public"."pagos"
 
 
 
-ALTER TABLE ONLY "public"."precios"
-    ADD CONSTRAINT "precios_pkey" PRIMARY KEY ("id_precio");
+CREATE INDEX "ix_audit_user" ON "bot"."tool_audit" USING "btree" ("user_id", "created_at" DESC);
+
+
+
+CREATE INDEX "ix_conv_user" ON "bot"."conversations" USING "btree" ("user_id", "last_at" DESC);
+
+
+
+CREATE INDEX "ix_msg_conv" ON "bot"."messages" USING "btree" ("conversation_id", "id");
 
 
 
@@ -579,19 +565,11 @@ CREATE INDEX "idx_pagos_completados" ON "public"."pagos" USING "btree" ("id_cita
 
 
 
-CREATE INDEX "idx_precios_especialidad" ON "public"."precios" USING "btree" ("id_especialidad");
-
-
-
 CREATE UNIQUE INDEX "ux_citas_doctor_fecha_hora_activa" ON "public"."citas" USING "btree" ("id_doctor", "fecha_cita", "hora_cita") WHERE (("estado")::"text" <> 'CANCELADA'::"text");
 
 
 
 CREATE UNIQUE INDEX "ux_horarios_doctor_dia_activo" ON "public"."horarios" USING "btree" ("id_doctor", "dia_semana") WHERE "activo";
-
-
-
-CREATE UNIQUE INDEX "ux_precios_especialidad_activo" ON "public"."precios" USING "btree" ("id_especialidad") WHERE "activo";
 
 
 
@@ -640,11 +618,6 @@ ALTER TABLE ONLY "public"."pagos"
 
 
 
-ALTER TABLE ONLY "public"."precios"
-    ADD CONSTRAINT "precios_id_especialidad_fkey" FOREIGN KEY ("id_especialidad") REFERENCES "public"."especialidades"("id_especialidad");
-
-
-
 ALTER TABLE "bot"."conversations" ENABLE ROW LEVEL SECURITY;
 
 
@@ -679,9 +652,6 @@ ALTER TABLE "public"."pacientes" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."pagos" ENABLE ROW LEVEL SECURITY;
-
-
-ALTER TABLE "public"."precios" ENABLE ROW LEVEL SECURITY;
 
 
 
@@ -927,18 +897,6 @@ GRANT ALL ON TABLE "public"."pagos" TO "service_role";
 GRANT ALL ON SEQUENCE "public"."pagos_id_pago_seq" TO "anon";
 GRANT ALL ON SEQUENCE "public"."pagos_id_pago_seq" TO "authenticated";
 GRANT ALL ON SEQUENCE "public"."pagos_id_pago_seq" TO "service_role";
-
-
-
-GRANT ALL ON TABLE "public"."precios" TO "anon";
-GRANT ALL ON TABLE "public"."precios" TO "authenticated";
-GRANT ALL ON TABLE "public"."precios" TO "service_role";
-
-
-
-GRANT ALL ON SEQUENCE "public"."precios_id_precio_seq" TO "anon";
-GRANT ALL ON SEQUENCE "public"."precios_id_precio_seq" TO "authenticated";
-GRANT ALL ON SEQUENCE "public"."precios_id_precio_seq" TO "service_role";
 
 
 
